@@ -621,37 +621,38 @@
       }
     }
 
-    /* 直播目标安全距离（片）：播放点离直播边缘的目标片数。
-       越大越抗抖动，代价是收听延迟同比例变大。
-       本次改为按“片”直接指定（分片实测约 5 秒一片）：4 片 ≈ 20 秒。
-       想延迟小就调小，想更稳就调大。 */
+    /* 直播目标安全距离（片）：起播点离直播边缘的目标片数，同时也是传给
+       hls.js 的 liveSyncDurationCount。取 4 片，深、浅两种窗口都安全：
+       浅窗口（国家台 2~3 片，约 6~9 秒）落点被钳到窗口最老一片；
+       深窗口（阿基米德各台 50 片，约 250 秒）落点为“边缘 - 4 片”，
+       既不贴边卡在刷新周期上，也不至于远到被判为落后过多。 */
     var LIVE_SYNC_COUNT = 4;
 
-    /* 追帧上限（片）：播放点落后直播边缘超过该片数时，hls.js 直接前跳追帧。
-       hls.js 要求它必须大于 LIVE_SYNC_COUNT，故取“目标 + 3 片”。 */
+    /* 追帧上限（片）：播放点落后直播边缘超过该片数时，hls.js 会在
+       synchronizeToLiveEdge() 里把 media.currentTime 直接前跳到
+       liveSyncPosition，听感就是“跳过一段、前后不连续”。
+       它必须大于 LIVE_SYNC_COUNT，且起播点也必须落在该上限以内。 */
     var LIVE_MAX_LATENCY_COUNT = LIVE_SYNC_COUNT + 3;
 
-    /* 前方缓冲安全线（秒）：任何时候都希望播放点前方至少留这么多缓冲，
+    /* 前方缓冲安全线（秒）的默认值：希望播放点前方至少留这么多缓冲，
        给“下载下一段”和“当前正在播”之间留出富余的衔接时间。
-       取值刻意避开“恰好等于整数个分片”的档位——分片实测约 5 秒一片，
-       缓冲刚好用尽在分片边界上最容易出现短暂空隙，7 秒（约 1.5 片）留了半片余量。
-       它是比 LIVE_SYNC_COUNT 更贴近播放点的最后一道防线。 */
-    var BUFFER_FLOOR_SECONDS = 7;
+       实际值按当次起播点到直播边缘的距离收紧，见 syncWindow()。 */
+    var BUFFER_FLOOR_DEFAULT = 7;
+    var bufferFloor = BUFFER_FLOOR_DEFAULT;
 
-    /* 按播放列表窗口长度计算起播点。
-       要点：播放列表里只有 N 个分片时，能提前缓冲的总时长就是这 N 个分片，
-       所以起播点必须落在窗口中段——一旦贴近最左边那个分片，
-       窗口每滑动一次，hls.js 都会认为播放点"掉出列表"，把它向前拽回列表头，
-       听感上就是每隔几分钟出现一次的短暂空隙。 */
-    function liveStartPos(inst, d){
+    /* 按起播点到直播边缘的实际距离收紧“前方缓冲安全线”。
+       浅窗口的起播点落在窗口最老一片，距边缘只有 6~9 秒，
+       固定 7 秒的安全线永远达不到，起播前会白等到超时。
+       这里把安全线收进“该距离 - 1 片”以内，保证它可达成。 */
+    function syncWindow(d, pos){
       var frags = (d && d.fragments) || [];
       var n = frags.length;
-      if (!d || !d.live || !n) return -1;
-      var count = Math.max(1, Math.min(LIVE_SYNC_COUNT, n - 1));
-      inst.config.liveSyncDurationCount = count;
-      inst.config.liveMaxLatencyDurationCount = Math.max(LIVE_MAX_LATENCY_COUNT, count + 3);
-      var idx = Math.max(0, n - count);
-      return frags[idx].start;
+      var td = (d && (d.targetduration || d.averagetargetduration)) || 0;
+      if (!n || !td) return;
+      var last = frags[n - 1];
+      var edge = last.start + (last.duration || td);
+      var room = pos >= 0 ? edge - pos : n * td;
+      bufferFloor = Math.max(1, Math.min(BUFFER_FLOOR_DEFAULT, room - td));
     }
 
     function playViaHls(url, g){
@@ -701,14 +702,17 @@
       }catch(e){ failOnce(g); return; }
       hls = inst;
 
-      /* 首次拿到播放列表后，按窗口长度重新定位起播点 */
-      var anchored = false;
+      /* 起播定位不再由页面干预：hls.js 解析完播放列表后会自行按
+         liveSyncDurationCount（4 片）取“距直播边缘 4 片”的位置起播，
+         实测与页面原先手算的落点完全一致，深浅窗口都落在安全区。
+         原先页面在 LEVEL_LOADED 里再调一次 startLoad 属于重复启动：
+         hls.js 已经自动启动过一次，第二次会重置流控制器状态，
+         起播阶段因此多出一次衔接空档。这里只记录窗口长度，
+         用于收紧“前方缓冲安全线”。 */
       inst.on(window.Hls.Events.LEVEL_LOADED, function(evt, data){
-        if (g !== gen || anchored) return;
-        var pos = liveStartPos(inst, data && data.details);
-        if (pos < 0) return;
-        anchored = true;
-        try { inst.startLoad(pos); } catch(e){}
+        if (g !== gen) return;
+        var pos = inst.liveSyncPosition;
+        syncWindow(data && data.details, typeof pos === 'number' ? pos : -1);
       });
 
       var netRetry = 0, mediaRetry = 0, stallRetry = 0;
@@ -751,7 +755,7 @@
           var b = audio.buffered;
           if (b.length) reserve = b.end(b.length - 1) - audio.currentTime;
         } catch(e){}
-        if ((reserve >= 0 && reserve >= BUFFER_FLOOR_SECONDS) || waited >= maxWait){
+        if ((reserve >= 0 && reserve >= bufferFloor) || waited >= maxWait){
           playNow(g);
           return;
         }
@@ -991,7 +995,7 @@
       /* ① 前方缓冲跌破安全线（7 秒）：立刻催促 HLS 去拉下一段，
             不暂停、不切线路，只把拉流重新调度起来；3 秒内不重复触发。
             原逻辑要等到缓冲几乎见底（<0.4 秒）才介入，太晚。 */
-      if (reserve < BUFFER_FLOOR_SECONDS){
+      if (reserve < bufferFloor){
         var now = Date.now();
         if (now - floorTick >= 3000){
           floorTick = now;
