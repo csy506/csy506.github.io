@@ -89,6 +89,13 @@
   .station-card .eq i:nth-child(3){ animation-delay:.36s; }
   @keyframes eq{ 0%,100%{ transform: scaleY(.32); } 50%{ transform: scaleY(1); } }
 
+  /* 手机端（≤639px，双列卡片）：FM 数值方块移到卡片上方居中，电台名与备注靠左占满整宽 */
+  @media (max-width:639px){
+    .station-card{ flex-direction:column; align-items:stretch; }
+    .station-card .thumb{ align-self:center; }
+    .station-card .meta{ padding-right:0; }
+  }
+
   .chip{ display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:500; color:#3a424d;
     background:rgba(255,255,255,.72); border:1px solid var(--line); border-radius:999px; padding:6px 12px; backdrop-filter: blur(6px); }
 
@@ -365,7 +372,7 @@
 常熟广播声动1008,AM1008,城区广播,1592
 苏州戏曲广播,AM846,曲艺戏曲,1317
 昆山市融媒体中心综合广播,88.9,城区广播,3811
-南京活力广播,城区广播,2599
+南京活力广播,101.7,城区广播,2599
 扬州音乐广播,94.9,流行音乐,1606
 淮安经典992,99.2,流行音乐,1877
 淮安车生活广播,104.9,出行路况,1978
