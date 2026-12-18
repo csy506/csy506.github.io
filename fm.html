@@ -414,9 +414,9 @@
         </button>
       </div>
 
-      <button id="sleep" class="sleep-pill" type="button" role="switch" aria-checked="false" title="定时暂停：倒计时到点后暂停播放；点击开关，点时间可切换时长">
+      <button id="sleep" class="sleep-pill" type="button" role="switch" aria-checked="false" title="定时暂停：倒计到点即暂停播放；点击开关，点时间可切换时长">
         <svg class="clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2"/><path d="M9 2h6"/></svg>
-        <span class="sp-text" id="sleep-label">倒计时 <span class="sp-time" id="sleep-time"><span class="sp-num">60</span> 分 <span class="sp-num">00</span> 秒</span> 后暂停</span>
+        <span class="sp-text" id="sleep-label">倒计 <span class="sp-time" id="sleep-time"><span class="sp-num">60</span> 分 <span class="sp-num">00</span> 秒</span> 暂停</span>
         <span class="sp-dot" aria-hidden="true"></span>
         <span class="sp-sw">开/关</span>
       </button>
@@ -994,9 +994,9 @@ try{
     if (sleepExpired){
       sleepLabel.innerHTML = '已暂停';
     } else if (sleepOn){
-      sleepLabel.innerHTML = '倒计时 <span class="sp-time" id="sleep-time">' + sleepText(sleepDeadline - Date.now()) + '</span> 后暂停';
+      sleepLabel.innerHTML = '倒计 <span class="sp-time" id="sleep-time">' + sleepText(sleepDeadline - Date.now()) + '</span> 暂停';
     } else {
-      sleepLabel.innerHTML = '倒计时 <span class="sp-time" id="sleep-time">' + sleepNum(sleepPreset) + ' 分 ' + sleepNum('00') + ' 秒</span> 后暂停';
+      sleepLabel.innerHTML = '倒计 <span class="sp-time" id="sleep-time">' + sleepNum(sleepPreset) + ' 分 ' + sleepNum('00') + ' 秒</span> 暂停';
     }
   }
   function clearSleepTick(){ if (sleepTimer){ clearInterval(sleepTimer); sleepTimer = null; } }
