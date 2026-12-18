@@ -274,9 +274,9 @@
     border-radius:999px; background:#1c1c1e; color:var(--ink);
     font-size:14px;
   }
-  .sleep-pill .clock{ width:20px; height:20px; color:var(--ink-soft); flex:0 0 auto; }
+  .sleep-pill .clock{ width:20px; height:20px; color:var(--ink-soft); flex:0 0 auto; transition:color .2s ease; }
   .sleep-pill .sp-text{ flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .sleep-pill .sp-time{ font-weight:700; font-variant-numeric:tabular-nums; }
+  .sleep-pill .sp-time{ font-weight:700; font-variant-numeric:tabular-nums; color:var(--ink); transition:color .2s ease; }
   .sleep-pill .sp-dot{
     flex:0 0 auto; width:22px; height:22px; border-radius:999px; background:#3a3a3c; position:relative; transition:background .2s ease;
   }
@@ -285,6 +285,9 @@
   }
   .sleep-pill[aria-checked="true"] .sp-dot{ background:rgba(var(--brand-rgb),.28); }
   .sleep-pill[aria-checked="true"] .sp-dot::after{ background:rgb(var(--brand-rgb)); }
+  /* 启用后：小闹钟标志与时间数字取用与后方小红点一致的品牌色 */
+  .sleep-pill[aria-checked="true"] .clock{ color:rgb(var(--brand-rgb)); }
+  .sleep-pill[aria-checked="true"] .sp-time{ color:rgb(var(--brand-rgb)); }
   .sleep-pill .sp-sw{ flex:0 0 auto; color:var(--ink); font-weight:500; }
   @media (min-width:640px){
     .sleep-pill{
