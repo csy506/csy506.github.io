@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#000000">
-<meta name="description" content="FM网络收音机聚合收听：国家广播电台与上海、江苏、浙江地方台，深色界面，浏览器内直接播放，支持定时静音与锁屏控制。">
+<meta name="description" content="FM网络收音机聚合收听：国家广播电台与上海、江苏、浙江地方台，深色界面，浏览器内直接播放，支持定时暂停与锁屏控制。">
 <title>FM网络收音机 · 聚合收听</title>
 <style>
   :root{
@@ -26,7 +26,9 @@
   @media (max-width:639px){
     :root{ --nav-h:56px; --bar-h:72px; --dock-extra:60px; }
   }
-  html{ scroll-behavior:smooth; -webkit-text-size-adjust:100%; text-size-adjust:100%; }
+  /* 页面字号全部由 CSS 精确指定：彻底关闭浏览器端的文字自动放大，
+     避免部分手机自带浏览器把底部 FM / 频率等短文本块单独放大 */
+  html{ scroll-behavior:smooth; -webkit-text-size-adjust:none; text-size-adjust:none; }
   body{
     margin:0; color:var(--ink); background:var(--bg);
     font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','HarmonyOS Sans SC','Microsoft YaHei',sans-serif;
@@ -265,7 +267,7 @@
   #rest-mode svg{ width:14px; height:14px; }
   #rest-mode:hover{ border-color:rgb(var(--brand-rgb)); color:rgb(var(--brand-rgb)); }
 
-  /* 定时静音条：手机端浮在播放条上方通栏；电脑端排在最右 */
+  /* 定时暂停条：手机端浮在播放条上方通栏；电脑端排在最右 */
   .sleep-pill{
     position:absolute; left:14px; right:14px; bottom:calc(var(--bar-h) + 8px);
     height:44px; display:flex; align-items:center; gap:8px; padding:0 14px;
@@ -305,13 +307,24 @@
   #rest-tip{ color:#767676; font-size:14px; margin-top:18px; line-height:1.9; }
 
   /* ============ 移动端字体放大矫正 ============ */
-  .station-card, .card-meta, .card-name, .group-head, #search{ max-height:999999px; }
+  /* max-height 抑制部分手机自带浏览器对块级文字的自动放大（底部播放条同样适用） */
+  .station-card, .card-meta, .card-name, .card-tag, .card-freq, .group-head, #search,
+  .player-inner, .play-btn, .bar-freq, .bar-freq .band, .bar-freq .freq,
+  .bar-meta, .bar-name, .bar-status, .sleep-pill, .sp-text, .sp-time{ max-height:999999px; }
+  /* 底部播放条的 FM 与频率数字：显式关闭文字自动调整，避免在个别自带浏览器上被单独放大 */
+  .bar-freq, .bar-freq .band, .bar-freq .freq, .bar-name, .bar-status, .sleep-pill, .sp-text, .sp-time{
+    -webkit-text-size-adjust:none; text-size-adjust:none;
+  }
   html.fs-fit .group-title{ font-size:calc(14px * var(--fs-k)) !important; }
   html.fs-fit .group-note{ font-size:calc(12px * var(--fs-k)) !important; }
   html.fs-fit .card-name{ font-size:calc(15px * var(--fs-k)) !important; }
   html.fs-fit .card-tag{ font-size:calc(12px * var(--fs-k)) !important; }
   html.fs-fit .card-freq{ font-size:calc(13px * var(--fs-k)) !important; }
   html.fs-fit #search{ font-size:calc(14px * var(--fs-k)) !important; }
+  html.fs-fit .bar-freq .band{ font-size:calc(12px * var(--fs-k)) !important; }
+  html.fs-fit .bar-freq .freq{ font-size:calc(18px * var(--fs-k)) !important; }
+  html.fs-fit .bar-freq .band{ font-size:calc(12px * var(--fs-k)) !important; }
+  html.fs-fit .bar-freq .freq{ font-size:calc(18px * var(--fs-k)) !important; }
   html.fs-fit .bar-name{ font-size:calc(16px * var(--fs-k)) !important; }
   html.fs-fit .bar-status{ font-size:calc(12px * var(--fs-k)) !important; }
   html.fs-fit .sleep-pill{ font-size:calc(14px * var(--fs-k)) !important; }
@@ -321,6 +334,7 @@
     html.fs-fit .card-tag{ font-size:calc(13px * var(--fs-k)) !important; }
     html.fs-fit .card-freq{ font-size:calc(14px * var(--fs-k)) !important; }
     html.fs-fit #search{ font-size:calc(15px * var(--fs-k)) !important; }
+    html.fs-fit .bar-freq .freq{ font-size:calc(19px * var(--fs-k)) !important; }
     html.fs-fit .bar-name{ font-size:calc(16px * var(--fs-k)) !important; }
     html.fs-fit .sleep-pill{ font-size:calc(14px * var(--fs-k)) !important; }
   }
@@ -386,9 +400,9 @@
         </button>
       </div>
 
-      <button id="sleep" class="sleep-pill" type="button" role="switch" aria-checked="false" title="定时静音：点击开关，点时间可切换时长">
+      <button id="sleep" class="sleep-pill" type="button" role="switch" aria-checked="false" title="定时暂停：倒计时到点后暂停播放；点击开关，点时间可切换时长">
         <svg class="clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2"/><path d="M9 2h6"/></svg>
-        <span class="sp-text" id="sleep-label">倒计时 <span class="sp-time" id="sleep-time">60:00</span> 后静音</span>
+        <span class="sp-text" id="sleep-label">倒计时 <span class="sp-time" id="sleep-time">60:00</span> 后暂停</span>
         <span class="sp-dot" aria-hidden="true"></span>
         <span class="sp-sw">开/关</span>
       </button>
@@ -945,13 +959,13 @@ try{
     return list;
   }
 
-  /* ============ 定时静音（倒计时后静音） ============ */
+  /* ============ 定时暂停（倒计时到点后暂停播放；渐弱暂停与电脑端休息模式共用） ============ */
   var sleepBtn   = document.getElementById('sleep');
   var sleepLabel = document.getElementById('sleep-label');
   var sleepTime  = document.getElementById('sleep-time');
   var PRESETS = [15, 30, 45, 60, 90];
   var sleepOn = false, sleepExpired = false, sleepDeadline = 0;
-  var sleepPreset = 60, sleepTimer = null, savedVol = null;
+  var sleepPreset = 60, sleepTimer = null;
 
   function pad(n){ return (n < 10 ? '0' : '') + n; }
   function fmtMS(ms){
@@ -961,11 +975,11 @@ try{
   function renderSleep(){
     sleepBtn.setAttribute('aria-checked', sleepOn ? 'true' : 'false');
     if (sleepExpired){
-      sleepLabel.innerHTML = '已静音';
+      sleepLabel.innerHTML = '已暂停';
     } else if (sleepOn){
-      sleepLabel.innerHTML = '倒计时 <span class="sp-time">' + fmtMS(sleepDeadline - Date.now()) + '</span> 后静音';
+      sleepLabel.innerHTML = '倒计时 <span class="sp-time" id="sleep-time">' + fmtMS(sleepDeadline - Date.now()) + '</span> 后暂停';
     } else {
-      sleepLabel.innerHTML = '倒计时 <span class="sp-time">' + pad(sleepPreset) + ':00</span> 后静音';
+      sleepLabel.innerHTML = '倒计时 <span class="sp-time" id="sleep-time">' + pad(sleepPreset) + ':00</span> 后暂停';
     }
   }
   function clearSleepTick(){ if (sleepTimer){ clearInterval(sleepTimer); sleepTimer = null; } }
@@ -979,55 +993,60 @@ try{
     }, 1000);
     renderSleep();
   }
-  function turnOffSleep(restoreVolume){
-    sleepOn = false; clearSleepTick();
-    if (sleepExpired && restoreVolume && savedVol !== null){
-      audio.volume = savedVol; vol.value = String(savedVol);
-    }
-    if (restoreVolume) sleepExpired = false;
-    renderSleep();
-  }
-  function fadeToMute(){
+  /* 渐弱后暂停：音量在约 1.5 秒内渐弱到 0 再暂停，随后把音量还原，方便下次直接续听。
+     定时到点与电脑端「休息模式」共用同一份实现（主脚本导出到 window.__fmFadePause）。 */
+  function fadePause(done){
     var from = parseFloat(vol.value);
     if (isNaN(from)) from = 1;
-    savedVol = from;
-    var steps = 20, i = 0;
+    if (audio.paused || from <= 0.01){
+      try{ if (!audio.paused) audio.pause(); }catch(e){}
+      if (done) done();
+      return;
+    }
+    var steps = 12, i = 0;
     var t = setInterval(function(){
       i++;
       var v = from * (1 - i / steps);
       if (v < 0) v = 0;
       audio.volume = v; vol.value = String(v);
-      if (i >= steps){ clearInterval(t); audio.volume = 0; vol.value = '0'; }
-    }, 100);
+      if (i >= steps){
+        clearInterval(t);
+        try{ audio.pause(); }catch(e){}
+        audio.volume = from; vol.value = String(from);
+        if (done) done();
+      }
+    }, 120);
+  }
+  window.__fmFadePause = fadePause;
+
+  function turnOffSleep(){
+    sleepOn = false; sleepExpired = false; clearSleepTick();
+    renderSleep();
   }
   function expireSleep(){
     clearSleepTick();
     sleepOn = false; sleepExpired = true;
-    if (!audio.paused) fadeToMute();
+    fadePause();
     renderSleep();
   }
+  /* 事件委托：renderSleep 每次都会重建内部结构，把监听挂在容器上更稳 */
   sleepBtn.addEventListener('click', function(e){
     e.stopPropagation();
-    if (sleepOn){ turnOffSleep(true); return; }
-    if (sleepExpired){ turnOffSleep(true); return; }
-    startSleep();
-  });
-  sleepTime.addEventListener('click', function(e){
-    e.stopPropagation();
-    if (!sleepOn || sleepExpired){
+    var t = e.target;
+    if (t && t.closest && t.closest('.sp-time')){   /* 点时间数字：切换预设时长 */
       var idx = PRESETS.indexOf(sleepPreset);
       sleepPreset = PRESETS[(idx + 1) % PRESETS.length];
-      if (!sleepOn) renderSleep();
+      if (sleepOn){ startSleep(); return; }          /* 倒计时进行中：切换时长并重新计时 */
+      if (!sleepExpired) renderSleep();              /* 未开启：仅预览新时长 */
       return;
     }
-    var idx2 = PRESETS.indexOf(sleepPreset);
-    sleepPreset = PRESETS[(idx2 + 1) % PRESETS.length];
+    if (sleepOn || sleepExpired){ turnOffSleep(); return; }
     startSleep();
   });
 
   function startStation(card){
-    /* 换台时若已到点静音，恢复音量，避免新台无声 */
-    if (sleepExpired){ turnOffSleep(true); }
+    /* 换台即解除已到点的定时暂停（倒计时进行中则保留），新台正常播放 */
+    if (sleepExpired){ turnOffSleep(); }
     current = card;
     queue = buildQueue(card);
     qi = 0; round = 0;
@@ -1302,28 +1321,13 @@ try{
 
   function stopPlayback(){
     if (!isPlaying()){ finishStop(); return; }
-    var from = parseFloat(volEl && volEl.value);
-    if (isNaN(from)) from = 1;
-    prevVol = String(from);
-    var steps = 20, i = 0;
-    var timer = setInterval(function(){
-      i++;
-      var v = from * (1 - i / steps);
-      if (v < 0) v = 0;
-      if (volEl){
-        volEl.value = String(v);
-        volEl.dispatchEvent(new Event('input', { bubbles: true }));
-      }
-      if (i >= steps){
-        clearInterval(timer);
-        if (isPlaying() && playBtn) playBtn.click();
-        if (volEl){
-          volEl.value = prevVol;
-          volEl.dispatchEvent(new Event('input', { bubbles: true }));
-        }
-        finishStop();
-      }
-    }, 100);
+    /* 与倒计时暂停共用同一份「渐弱后暂停」实现（主脚本已导出到 window.__fmFadePause） */
+    if (typeof window.__fmFadePause === 'function'){
+      window.__fmFadePause(finishStop);
+      return;
+    }
+    if (playBtn) playBtn.click();
+    finishStop();
   }
 
   function finishStop(){
@@ -1420,6 +1424,33 @@ try{
       document.documentElement.style.setProperty('--fs-k', (1 / k).toFixed(3));
       document.documentElement.classList.add('fs-fit');
     }
+
+    /* 逐元素兜底：个别手机自带浏览器会单独放大底部播放条的 FM 与频率数字，
+       这里读取实际渲染字号并与 CSS 期望值比对，超出阈值就按同比例缩回。 */
+    function fitEl(sel, expect){
+      var el = document.querySelector(sel);
+      if (!el) return;
+      var g = parseFloat(window.getComputedStyle(el).fontSize) || expect;
+      var kk = g / expect;
+      if (kk >= 1.12){
+        el.style.setProperty('font-size', (expect / kk).toFixed(2) + 'px', 'important');
+      }
+    }
+    function fitBar(){
+      var wide = !!(window.matchMedia && window.matchMedia('(min-width:640px)').matches);
+      fitEl('.bar-freq .band', 12);
+      fitEl('.bar-freq .freq', wide ? 19 : 18);
+      fitEl('.bar-name', 16);
+      fitEl('.bar-status', wide ? 13 : 12);
+      fitEl('.sleep-pill', 14);
+    }
+    fitBar();
+    window.addEventListener('load', fitBar);
+    window.addEventListener('resize', function(){
+      clearTimeout(window.__fitBarT);
+      window.__fitBarT = setTimeout(fitBar, 200);
+    });
+    window.addEventListener('orientationchange', function(){ setTimeout(fitBar, 300); });
   }catch(e){}
 })();
 </script>
