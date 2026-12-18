@@ -284,7 +284,9 @@
   }
   .sleep-pill .clock{ width:20px; height:20px; color:var(--ink-soft); flex:0 0 auto; transition:color .2s ease; }
   .sleep-pill .sp-text{ flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .sleep-pill .sp-time{ font-size:18px; font-weight:700; font-variant-numeric:tabular-nums; color:var(--ink); transition:color .2s ease; }
+  /* 只有数字放大、只有数字用品牌色；分/秒与倒计时、后暂停同字号同颜色 */
+  .sleep-pill .sp-time{ font-weight:400; }
+  .sleep-pill .sp-num{ font-size:18px; font-weight:700; font-variant-numeric:tabular-nums; color:var(--ink); transition:color .2s ease; }
   .sleep-pill .sp-dot{
     flex:0 0 auto; width:22px; height:22px; border-radius:999px; background:#3a3a3c; position:relative; transition:background .2s ease;
   }
@@ -295,7 +297,7 @@
   .sleep-pill[aria-checked="true"] .sp-dot::after{ background:rgb(var(--brand-rgb)); }
   /* 启用后：小闹钟标志与时间数字取用与后方小红点一致的品牌色 */
   .sleep-pill[aria-checked="true"] .clock{ color:rgb(var(--brand-rgb)); }
-  .sleep-pill[aria-checked="true"] .sp-time{ color:rgb(var(--brand-rgb)); }
+  .sleep-pill[aria-checked="true"] .sp-num{ color:rgb(var(--brand-rgb)); }
   .sleep-pill .sp-sw{ flex:0 0 auto; color:var(--ink); font-weight:500; }
   @media (min-width:640px){
     .sleep-pill{
@@ -321,9 +323,9 @@
   /* max-height 抑制部分手机自带浏览器对块级文字的自动放大（底部播放条同样适用） */
   .station-card, .card-meta, .card-name, .card-tag, .card-freq, .group-head, #search,
   .player-inner, .play-btn, .bar-freq, .bar-freq .band, .bar-freq .freq,
-  .bar-meta, .bar-name, .bar-status, .sleep-pill, .sp-text, .sp-time{ max-height:999999px; }
+  .bar-meta, .bar-name, .bar-status, .sleep-pill, .sp-text, .sp-time, .sp-num{ max-height:999999px; }
   /* 底部播放条的 FM 与频率数字：显式关闭文字自动调整，避免在个别自带浏览器上被单独放大 */
-  .bar-freq, .bar-freq .band, .bar-freq .freq, .bar-name, .bar-status, .sleep-pill, .sp-text, .sp-time{
+  .bar-freq, .bar-freq .band, .bar-freq .freq, .bar-name, .bar-status, .sleep-pill, .sp-text, .sp-time, .sp-num{
     -webkit-text-size-adjust:none; text-size-adjust:none;
   }
   html.fs-fit .group-title{ font-size:calc(14px * var(--fs-k)) !important; }
@@ -339,7 +341,7 @@
   html.fs-fit .bar-name{ font-size:calc(16px * var(--fs-k)) !important; }
   html.fs-fit .bar-status{ font-size:calc(12px * var(--fs-k)) !important; }
   html.fs-fit .sleep-pill{ font-size:calc(14px * var(--fs-k)) !important; }
-  html.fs-fit .sp-time{ font-size:calc(18px * var(--fs-k)) !important; }
+  html.fs-fit .sp-num{ font-size:calc(18px * var(--fs-k)) !important; }
   @media (min-width:640px){
     html.fs-fit .group-title{ font-size:calc(15px * var(--fs-k)) !important; }
     html.fs-fit .card-name{ font-size:calc(16px * var(--fs-k)) !important; }
@@ -414,7 +416,7 @@
 
       <button id="sleep" class="sleep-pill" type="button" role="switch" aria-checked="false" title="定时暂停：倒计时到点后暂停播放；点击开关，点时间可切换时长">
         <svg class="clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2"/><path d="M9 2h6"/></svg>
-        <span class="sp-text" id="sleep-label">倒计时 <span class="sp-time" id="sleep-time">60 分 00 秒</span> 后暂停</span>
+        <span class="sp-text" id="sleep-label">倒计时 <span class="sp-time" id="sleep-time"><span class="sp-num">60</span> 分 <span class="sp-num">00</span> 秒</span> 后暂停</span>
         <span class="sp-dot" aria-hidden="true"></span>
         <span class="sp-sw">开/关</span>
       </button>
@@ -980,10 +982,12 @@ try{
   var sleepPreset = 60, sleepTimer = null;
 
   function pad(n){ return (n < 10 ? '0' : '') + n; }
+  /* 只把数字包进可放大/着色的片段；分、秒与倒计时、后暂停同字号同颜色 */
+  function sleepNum(v){ return '<span class="sp-num">' + v + '</span>'; }
   function sleepText(ms){
     var s = Math.max(0, Math.ceil(ms / 1000));
     var m = Math.floor(s / 60), ss = s % 60;
-    return m + ' 分 ' + pad(ss) + ' 秒';
+    return sleepNum(m) + ' 分 ' + sleepNum(pad(ss)) + ' 秒';
   }
   function renderSleep(){
     sleepBtn.setAttribute('aria-checked', sleepOn ? 'true' : 'false');
@@ -992,7 +996,7 @@ try{
     } else if (sleepOn){
       sleepLabel.innerHTML = '倒计时 <span class="sp-time" id="sleep-time">' + sleepText(sleepDeadline - Date.now()) + '</span> 后暂停';
     } else {
-      sleepLabel.innerHTML = '倒计时 <span class="sp-time" id="sleep-time">' + sleepPreset + ' 分 00 秒</span> 后暂停';
+      sleepLabel.innerHTML = '倒计时 <span class="sp-time" id="sleep-time">' + sleepNum(sleepPreset) + ' 分 ' + sleepNum('00') + ' 秒</span> 后暂停';
     }
   }
   function clearSleepTick(){ if (sleepTimer){ clearInterval(sleepTimer); sleepTimer = null; } }
@@ -1456,7 +1460,7 @@ try{
       fitEl('.bar-name', 16);
       fitEl('.bar-status', wide ? 13 : 12);
       fitEl('.sleep-pill', 14);
-      fitEl('.sp-time', 18);
+      fitEl('.sp-num', 18);
     }
     fitBar();
     window.addEventListener('load', fitBar);
