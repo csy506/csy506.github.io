@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
@@ -523,7 +523,7 @@ try{
 第一财经广播,97.7,财经资讯,5
 上海流行音乐,103.7,音乐LoveRadio,2
 上海动感101,101.7,流行音乐,11
-上海交通广播电台,105.7,出行路况,1
+上海交通广播,105.7,出行路况,1
 上海戏曲广播,97.2,曲艺戏曲,6
 长三角之声,89.9,区域资讯,12
 上海经典947,94.7,古典经典,10
@@ -596,7 +596,7 @@ try{
 徐州农村广播,105.0,对农广播,1513
 常熟交通广播,100.8,出行路况,1592
 宁听FM885,88.5,城区广播,1551
-澎湃907（江阴人民广播电台）,90.7,城区广播,1846
+澎湃907 江阴人民广播,90.7,城区广播,1846
 淮安汽车音乐广播,94.9,流行音乐,1878`
     },
     {
@@ -643,7 +643,7 @@ try{
 衢州交通音乐频率,97.5,出行路况,1375
 1047 Nice Fm,104.7,流行音乐,1531
 1052loveradio,105.2,流行音乐,1557
-德清人民广播电台,106.5,城区广播,1562
+德清人民广播,106.5,城区广播,1562
 太湖之声,97.3,城区广播,2011`
     }
   ];
@@ -836,11 +836,29 @@ try{
     }
   }
 
+  /* 直播目标安全距离（片）：起播点离直播边缘的目标片数，同时也是传给
+     hls.js 的 liveSyncDurationCount。取 4 片，深、浅两种窗口都安全：
+     浅窗口（国家台 2~3 片，约 6~9 秒）落点被钳到窗口最老一片；
+     深窗口（阿基米德各台 50 片，约 250 秒）落点为“边缘 - 4 片”，
+     既不贴边卡在刷新周期上，也不至于远到被判为落后过多。 */
   var LIVE_SYNC_COUNT = 4;
+
+  /* 追帧上限（片）：播放点落后直播边缘超过该片数时，hls.js 会在
+     synchronizeToLiveEdge() 里把 media.currentTime 直接前跳到
+     liveSyncPosition，听感就是“跳过一段、前后不连续”。
+     它必须大于 LIVE_SYNC_COUNT，且起播点也必须落在该上限以内。 */
   var LIVE_MAX_LATENCY_COUNT = LIVE_SYNC_COUNT + 3;
+
+  /* 前方缓冲安全线（秒）的默认值：希望播放点前方至少留这么多缓冲，
+     给“下载下一段”和“当前正在播”之间留出富余的衔接时间。
+     实际值按当次起播点到直播边缘的距离收紧，见 syncWindow()。 */
   var BUFFER_FLOOR_DEFAULT = 7;
   var bufferFloor = BUFFER_FLOOR_DEFAULT;
 
+  /* 按起播点到直播边缘的实际距离收紧“前方缓冲安全线”。
+     浅窗口的起播点落在窗口最老一片，距边缘只有 6~9 秒，
+     固定 7 秒的安全线永远达不到，起播前会白等到超时。
+     这里把安全线收进“该距离 - 1 片”以内，保证它可达成。 */
   function syncWindow(d, pos){
     var frags = (d && d.fragments) || [];
     var n = frags.length;
@@ -858,19 +876,29 @@ try{
       inst = new window.Hls({
         enableWorker: true,
         lowLatencyMode: false,
+
+        /* 前向缓冲：能缓多少缓多少（上限受播放列表窗口长度约束） */
         maxBufferLength: 35,
         maxMaxBufferLength: 300,
         maxBufferSize: 65 * 1000 * 1000,
         backBufferLength: 180,
         frontBufferFlushThreshold: Infinity,
+
+        /* 直播同步：起播点与目标延迟在 LEVEL_LOADED 里按窗口长度动态定，
+           此处只是兜底初值（目标 4 片，追帧上限 7 片） */
         liveSyncDurationCount: LIVE_SYNC_COUNT,
         liveMaxLatencyDurationCount: LIVE_MAX_LATENCY_COUNT,
+
+        /* 空洞与停顿容错：缓冲空洞直接跳过，不停在原地干等；
+           迈步重试 4 次（每次 0.1 秒），避免连跳失败后升级成致命错误、触发整条媒体管线重建 */
         maxBufferHole: 0.8,
         nudgeOffset: 0.1,
         nudgeMaxRetry: 4,
         maxFragLookUpTolerance: 0.8,
         highBufferWatchdogPeriod: 1,
         appendErrorMaxRetry: 6,
+
+        /* 下载重试：外地/卫星源易抖动，加大重试次数与超时 */
         manifestLoadingMaxRetry: 3,
         manifestLoadingRetryDelay: 1000,
         manifestLoadingMaxRetryTimeout: 8000,
@@ -880,6 +908,8 @@ try{
         fragLoadingMaxRetry: 8,
         fragLoadingRetryDelay: 1000,
         fragLoadingMaxRetryTimeout: 10000,
+
+        /* 纯音频流：固定起始码率，关闭多余带宽测速，启用分片预取 */
         abrEwmaDefaultEstimate: 500000,
         testBandwidth: false,
         startFragPrefetch: true
@@ -887,6 +917,13 @@ try{
     }catch(e){ failOnce(g); return; }
     hls = inst;
 
+    /* 起播定位不再由页面干预：hls.js 解析完播放列表后会自行按
+       liveSyncDurationCount（4 片）取“距直播边缘 4 片”的位置起播，
+       实测与页面原先手算的落点完全一致，深浅窗口都落在安全区。
+       原先页面在 LEVEL_LOADED 里再调一次 startLoad 属于重复启动：
+       hls.js 已经自动启动过一次，第二次会重置流控制器状态，
+       起播阶段因此多出一次衔接空档。这里只记录窗口长度，
+       用于收紧“前方缓冲安全线”。 */
     inst.on(window.Hls.Events.LEVEL_LOADED, function(evt, data){
       if (g !== gen) return;
       var pos = inst.liveSyncPosition;
@@ -898,17 +935,22 @@ try{
       if (g !== gen || !data || !data.fatal) return;
       var T = window.Hls.ErrorTypes;
       var D = window.Hls.ErrorDetails;
+      /* 缓冲停顿：先重新调度拉流，不急着重建媒体管线 */
       if (D && data.details === D.BUFFER_STALLED_ERROR && stallRetry++ < 4){
         try { inst.startLoad(); return; } catch(e){}
       }
+      /* 网络类致命错误先原地重试拉流，不立刻切源，减少不必要的中断 */
       if (data.type === T.NETWORK_ERROR && netRetry++ < 4){
         try { inst.startLoad(); return; } catch(e){}
       }
+      /* 解码类错误用无损恢复，反复失败才换源 */
       if (data.type === T.MEDIA_ERROR && mediaRetry++ < 3){
         try { inst.recoverMediaError(); return; } catch(e){}
       }
       failOnce(g);
     });
+    /* 起播门槛：先攒够安全线缓冲再出声，避免“刚开播就撞上衔接缝隙”；
+       最多等 4 秒，攒不够也照常开播，不影响起播速度 */
     inst.on(window.Hls.Events.MANIFEST_PARSED, function(){
       waitFloor(g, 4000);
     });
@@ -917,6 +959,7 @@ try{
     playNow(g);
   }
 
+  /* 起播前，等前方缓冲攒到安全线再播放；超时则按原样开播 */
   function waitFloor(g, maxWait){
     if (g !== gen || phase === 'playing') return;
     var waited = 0;
@@ -1121,6 +1164,7 @@ try{
     if (current && phase === 'loading') failOnce(Number(audio.dataset.gen));
   });
 
+  /* 缓冲耗尽时的软恢复：只让 HLS 重新调度拉流，不 pause 打断播放 */
   var stallTick = 0;
   var softTries = 0;
   function softRecover(){
@@ -1136,6 +1180,7 @@ try{
 
   function softReconnect(){
     if (!current || phase !== 'playing') return;
+    /* 设备切换后不销毁实例、不 pause，仅让 HLS 重新调度并保持播放 */
     if (hls){ try { hls.startLoad(); } catch(e){} }
     lastTick = Date.now();
     playNow(gen);
@@ -1246,6 +1291,10 @@ try{
       if (!audio.buffered.length) reserve = 0;
       else reserve = audio.buffered.end(audio.buffered.length - 1) - audio.currentTime;
     } catch(e){}
+
+    /* ① 前方缓冲跌破安全线（7 秒）：立刻催促 HLS 去拉下一段，
+          不暂停、不切线路，只把拉流重新调度起来；3 秒内不重复触发。
+          原逻辑要等到缓冲几乎见底（<0.4 秒）才介入，太晚。 */
     if (reserve < bufferFloor){
       var now = Date.now();
       if (now - floorTick >= 3000){
@@ -1253,6 +1302,8 @@ try{
         try { if (hls) hls.startLoad(); } catch(e){}
       }
     }
+
+    /* ② 时间轴长时间不前进，或缓冲真的见底：走原有软恢复（必要时小幅前跳） */
     if (idle > 12000 || (idle > 6000 && reserve < 2)){
       lastTick = Date.now();
       attemptReconnect();
@@ -1261,6 +1312,7 @@ try{
 
   function attemptReconnect(){
     if (!current || phase !== 'playing') return;
+    /* 优先不打断播放：让 HLS 重新调度拉流；仅当明显落后直播边缘时才前跳过去 */
     if (hls){
       lastTick = Date.now();
       try { hls.startLoad(); } catch(e){}
@@ -1271,6 +1323,7 @@ try{
           if (end - audio.currentTime > 8) audio.currentTime = Math.max(0, end - 1);
         }
       } catch(e){}
+      /* 连续多次软恢复仍无起色，才真正切换线路 */
       if (++softTries >= 5){ softTries = 0; failOnce(gen); }
       return;
     }
