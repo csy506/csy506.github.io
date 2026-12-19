@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
@@ -104,26 +104,48 @@
   .station-card:active{ background:rgba(255,255,255,.03); }
   @keyframes rise{ from{opacity:.4; transform:translateY(6px);} to{opacity:1; transform:none;} }
 
-  /* 左侧 EQ 圆 */
+  /* 左侧 EQ 圆：柱状符号（圆底 + 圆头小柱；符号形态参考，圆的尺寸比例沿用原有） */
   .eq-badge{
     position:relative; flex:0 0 auto; width:40px; height:40px; border-radius:999px;
     background:var(--panel-2); display:flex; align-items:center; justify-content:center;
   }
-  .eq-bars{ display:flex; align-items:flex-end; gap:3px; height:18px; }
-  .eq-bars i{
-    width:4px; border-radius:2px; background:var(--ink-faint); height:7px;
+  .eq-bars{
+    display:flex; align-items:flex-end; justify-content:center;
+    width:62%; height:52%; gap:8%;
   }
-  .eq-bars i:nth-child(1){ height:10px; }
-  .eq-bars i:nth-child(2){ height:16px; }
-  .eq-bars i:nth-child(3){ height:8px; }
+  .eq-bars i{
+    flex:0 1 auto; width:7%; height:100%; border-radius:999px;
+    background:var(--ink-faint); transform-origin:bottom center;
+  }
+  /* 停止态：灰色，保持高低错落，只是不动 */
+  .eq-bars i:nth-child(1){ transform:scaleY(.8); }
+  .eq-bars i:nth-child(2){ transform:scaleY(.5); }
+  .eq-bars i:nth-child(3){ transform:scaleY(.95); }
+  .eq-bars i:nth-child(4){ transform:scaleY(.6); }
+  .eq-bars i:nth-child(5){ transform:scaleY(.85); }
+  .eq-bars i:nth-child(6){ transform:scaleY(.55); }
+  .eq-bars i:nth-child(7){ transform:scaleY(.75); }
   .station-card[aria-pressed="true"] .eq-badge{ background:rgba(var(--brand-rgb),.16); }
   /* 播放中：音波圆底改为 #003333，上方小圆柱为 #0099cc */
   .station-card[aria-pressed="true"].is-playing .eq-badge{ background:#003333; }
   .station-card[aria-pressed="true"] .eq-bars i{ background:rgb(var(--brand-rgb)); }
-  .station-card[aria-pressed="true"].is-playing .eq-bars i{ animation:eq .9s ease-in-out infinite; transform-origin:bottom; }
-  .station-card[aria-pressed="true"].is-playing .eq-bars i:nth-child(2){ animation-delay:.18s; }
-  .station-card[aria-pressed="true"].is-playing .eq-bars i:nth-child(3){ animation-delay:.36s; }
-  @keyframes eq{ 0%,100%{ transform:scaleY(.35);} 50%{ transform:scaleY(1);} }
+  .station-card[aria-pressed="true"].is-playing .eq-bars i{
+    animation:eq var(--d,1.05s) ease-in-out var(--delay,0s) infinite;
+  }
+  /* 播放中：7 根柱各自错开节奏跳动 */
+  .station-card[aria-pressed="true"].is-playing .eq-bars i:nth-child(1){ --d:1.05s; --delay:-.2s; }
+  .station-card[aria-pressed="true"].is-playing .eq-bars i:nth-child(2){ --d:.9s;  --delay:-.6s; }
+  .station-card[aria-pressed="true"].is-playing .eq-bars i:nth-child(3){ --d:1.25s; --delay:-.35s; }
+  .station-card[aria-pressed="true"].is-playing .eq-bars i:nth-child(4){ --d:.95s; --delay:-.8s; }
+  .station-card[aria-pressed="true"].is-playing .eq-bars i:nth-child(5){ --d:1.2s;  --delay:-.15s; }
+  .station-card[aria-pressed="true"].is-playing .eq-bars i:nth-child(6){ --d:.9s;  --delay:-.5s; }
+  .station-card[aria-pressed="true"].is-playing .eq-bars i:nth-child(7){ --d:1.1s;  --delay:-.3s; }
+  @keyframes eq{
+    0%,100%{ transform:scaleY(.32); }
+    30%{ transform:scaleY(.95); }
+    55%{ transform:scaleY(.5); }
+    75%{ transform:scaleY(1); }
+  }
 
   .card-meta{ min-width:0; flex:1 1 auto; display:flex; flex-direction:column; gap:3px; }
   .card-name{
@@ -147,11 +169,6 @@
     }
     .station-card:hover{ border-color:#333333; background:#1b1b1d; }
     .eq-badge{ width:46px; height:46px; background:#2a2a2c; }
-    .eq-bars{ height:21px; gap:3px; }
-    .eq-bars i{ width:4px; height:10px; }
-    .eq-bars i:nth-child(1){ height:15px; }
-    .eq-bars i:nth-child(2){ height:24px; }
-    .eq-bars i:nth-child(3){ height:11px; }
     .card-name{ font-size:16px; font-weight:600; }
     .card-tag{ font-size:13px; }
     .card-freq{ font-size:14px; }
@@ -182,11 +199,6 @@
   body.debug-narrow .station-card{ gap:12px; padding:10px 2px; border-radius:0; background:transparent; border:0; border-bottom:1px solid var(--line-soft); }
   body.debug-narrow .station-card:hover{ background:transparent; }
   body.debug-narrow .eq-badge{ width:40px; height:40px; background:var(--panel-2); }
-  body.debug-narrow .eq-bars{ height:18px; gap:3px; }
-  body.debug-narrow .eq-bars i{ width:4px; height:7px; }
-  body.debug-narrow .eq-bars i:nth-child(1){ height:10px; }
-  body.debug-narrow .eq-bars i:nth-child(2){ height:16px; }
-  body.debug-narrow .eq-bars i:nth-child(3){ height:8px; }
   body.debug-narrow .card-meta{ gap:3px; }
   body.debug-narrow .card-name{ font-size:15px; font-weight:600; }
   body.debug-narrow .card-tag{ font-size:12px; }
@@ -511,7 +523,7 @@ try{
 第一财经广播,97.7,财经资讯,5
 上海流行音乐,103.7,音乐LoveRadio,2
 上海动感101,101.7,流行音乐,11
-上海交通广播,105.7,出行路况,1
+上海交通广播电台,105.7,出行路况,1
 上海戏曲广播,97.2,曲艺戏曲,6
 长三角之声,89.9,区域资讯,12
 上海经典947,94.7,古典经典,10
@@ -584,7 +596,7 @@ try{
 徐州农村广播,105.0,对农广播,1513
 常熟交通广播,100.8,出行路况,1592
 宁听FM885,88.5,城区广播,1551
-澎湃907 江阴人民广播,90.7,城区广播,1846
+澎湃907（江阴人民广播电台）,90.7,城区广播,1846
 淮安汽车音乐广播,94.9,流行音乐,1878`
     },
     {
@@ -631,7 +643,7 @@ try{
 衢州交通音乐频率,97.5,出行路况,1375
 1047 Nice Fm,104.7,流行音乐,1531
 1052loveradio,105.2,流行音乐,1557
-德清人民广播,106.5,城区广播,1562
+德清人民广播电台,106.5,城区广播,1562
 太湖之声,97.3,城区广播,2011`
     }
   ];
@@ -666,7 +678,7 @@ try{
          + ' data-name="' + esc(o.name) + '" data-src="' + esc(url) + '"'
          + ' data-band="' + esc(o.band) + '" data-freq="' + esc(o.freq) + '"'
          + (alts ? ' data-alt="' + esc(alts) + '"' : '') + '>'
-         + '<span class="eq-badge"><span class="eq-bars" aria-hidden="true"><i></i><i></i><i></i></span></span>'
+         + '<span class="eq-badge"><span class="eq-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></span>'
          + '<span class="card-meta"><span class="card-name">' + esc(o.name) + '</span>'
          + (o.tag ? '<span class="card-tag">' + esc(o.tag) + '</span>' : '') + '</span>'
          + '<span class="card-freq">' + esc(o.band) + ' ' + esc(o.freq) + '</span>'
