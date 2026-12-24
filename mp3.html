@@ -143,9 +143,18 @@ body.is-playing .song.sel::before{background:linear-gradient(180deg,#ff5c8a,#ff2
 .dock{
   position:fixed;z-index:24;left:0;right:0;bottom:calc(var(--pb-h) + 5px + env(safe-area-inset-bottom));
   max-width:var(--dock-max);margin:0 auto;display:flex;justify-content:center;align-items:center;gap:11px;
-  pointer-events:none;transition:transform .2s ease,opacity .2s ease;
+  pointer-events:none;
+  transition:transform .24s ease,opacity .24s ease;
 }
 .dock button{pointer-events:auto}
+/* 软键盘弹出（正在输入搜索词）时：只把这排「顺序 / 随机 / 单循环 + 词」钮向下滑出屏幕，
+   底部播放条与页面内容都不动，避免它被键盘顶起后盖住页面中部的搜索框 */
+body.kb-open .dock{
+  transform:translateY(calc(100% + var(--pb-h) + 5px + env(safe-area-inset-bottom)));
+  opacity:0;
+  pointer-events:none;
+}
+body.kb-open .dock button{pointer-events:none}
 .mode-dock{display:flex;gap:9px;background:rgba(16,18,28,.66);border:1px solid var(--line);
   border-radius:999px;padding:5px 11px;backdrop-filter:blur(12px)}
 .m-ic{
@@ -168,7 +177,6 @@ body.is-playing .song.sel::before{background:linear-gradient(180deg,#ff5c8a,#ff2
   background:linear-gradient(180deg,rgba(14,15,24,.96),rgba(7,8,13,.99));
   border-top:1px solid var(--line);
   padding:5px 10px calc(5px + env(safe-area-inset-bottom));
-  transition:transform .2s ease,opacity .2s ease;
 }
 .seekline{position:absolute;left:0;right:0;top:0;height:9px;cursor:pointer}
 .seekline .track{position:absolute;left:0;right:0;top:0;height:2px;background:rgba(255,255,255,.14)}
@@ -289,25 +297,6 @@ body.lyric-on .lyric-page{display:flex}
   .tab{font-size:17px;padding:3px 1px;gap:2px}
   .tab-ic svg{width:14px;height:14px}
 }
-
-/* ---------- 软键盘弹起（手机）：搜索框条钉在可视区顶部，底部固定条让位 ----------
-   手机调出软键盘后视口被压矮，底部固定的播放条与「顺序/随机/单曲/词」悬浮条
-   会盖住搜索框条，输入内容被挡。做法：JS 判定键盘弹起后给 body 加 .kb，
-   ① 搜索框条改为钉在可视区顶部、不透明底、层级抬到最高；
-   ② 底部两条整条滑出屏幕并禁用点击；
-   ③ main 补回工具栏脱离文档流的高度，页面不跳动。 */
-body.kb .m-toolbar{
-  position:fixed;left:0;right:0;top:var(--kb-top,0px);
-  z-index:80;margin:0 auto;padding:8px 12px;
-  max-width:var(--app-max);
-  background:#0b0e18;
-  border-bottom:1px solid var(--line);
-  box-shadow:0 10px 22px rgba(0,0,0,.5);
-}
-body.kb main{padding-top:61px}
-body.kb .app{padding-bottom:calc(14px + env(safe-area-inset-bottom))}
-body.kb .dock,body.kb .pbar{transform:translateY(160%);opacity:0;pointer-events:none}
-body.kb .dock button{pointer-events:none}
 
 /* ---------- 嵌套搜索（布谷） ---------- */
 .nest{position:fixed;inset:0;z-index:45;display:none;background:#020617;overflow:hidden;
@@ -2236,6 +2225,38 @@ function bindMobile(){
     showTab(tab === 'lyric' ? 'songs' : 'lyric');
   };
   $('lyricClose').onclick = function(){ showTab('songs'); };
+
+  bindKeyboardDock();
+}
+
+/* ---------------- 软键盘弹出：只下滑悬浮钮，别挡住搜索框 ----------------
+   手机端点击搜索框时，软键盘会把 fixed 定位的悬浮条顶到页面上方，压住页面中部的搜索框。
+   这里在搜索框聚焦、或视口被键盘压矮时，只把「顺序 / 随机 / 单循环 + 词」那一排
+   向下滑出屏幕；底部播放条与页面内容保持原位，搜索框不再被遮挡。
+   键盘收起后自动复位。 */
+function setDockDown(on){
+  document.body.classList.toggle('kb-open', !!on);
+}
+function bindKeyboardDock(){
+  var fIn = $('filter');
+  if(fIn){
+    fIn.addEventListener('focus', function(){ setDockDown(true); });
+    fIn.addEventListener('blur', function(){ setDockDown(false); });
+  }
+  var vv = window.visualViewport;
+  var baseH = window.innerHeight || (document.documentElement ? document.documentElement.clientHeight : 0) || 0;
+  function sync(){
+    var h = (vv && vv.height) || window.innerHeight || 0;
+    var open = !!(baseH && h && h < baseH - 100);   // 视口被压矮 100px 以上视为键盘弹出
+    if(!open && document.activeElement && document.activeElement.id === 'filter') open = true;
+    setDockDown(open);
+  }
+  if(vv && vv.addEventListener) vv.addEventListener('resize', sync);
+  window.addEventListener('resize', sync);
+  window.addEventListener('orientationchange', function(){
+    baseH = window.innerHeight || baseH;
+    setDockDown(false);
+  });
 }
 function syncModeDock(){
   var dock = $('modeDock');
@@ -2363,69 +2384,6 @@ function syncModeDock(){
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
   else start();
-})();
-</script>
-<script>
-/* ====== 手机软键盘弹起：搜索框条钉到可视区顶部，底部固定条让位 ======
-   现象：软键盘把视口压矮后，底部固定的播放条与「顺序/随机/单曲/词」条会盖住
-   搜索框条，输入内容与结果被挡住。做法：手机端在搜索框获得焦点、且可视视口明显
-   变矮（键盘弹起）时给 body 加 .kb，由样式把搜索框条固定在可视区顶部、把底部两条
-   滑出屏幕；焦点离开或键盘收起即恢复。 */
-(function(){
-  var vv = window.visualViewport;
-  var coarse = false;
-  try{ coarse = !!(window.matchMedia && window.matchMedia('(pointer:coarse)').matches); }catch(e){}
-  if (!coarse) return;                 /* 桌面鼠标环境不处理，避免窗口缩放被误判 */
-
-  var body = document.body, root = document.documentElement;
-  var base = 0;                        /* 无键盘时的可视高度基线 */
-  var focusIn = false;                 /* 搜索框是否正在输入 */
-
-  function visH(){ return vv ? vv.height : window.innerHeight; }
-  function isInput(el){ return !!el && el.tagName === 'INPUT'; }
-  function setKb(on, top){
-    if (on){
-      root.style.setProperty('--kb-top', (top || 0) + 'px');
-      if (!body.classList.contains('kb')) body.classList.add('kb');
-    } else if (body.classList.contains('kb')){
-      body.classList.remove('kb');
-    }
-  }
-  function sync(){
-    var h = visH();
-    /* 只有「正在输入」才认键盘：个别浏览器初始高度虚高，单独比高度会误判成键盘常驻 */
-    var on = focusIn && (base - h) > 120 && isInput(document.activeElement);
-    if (on){
-      setKb(true, vv ? (vv.offsetTop || 0) : 0);
-    } else {
-      base = h;                        /* 不在输入状态时，基线跟随当前高度 */
-      setKb(false);
-    }
-  }
-  function later(){ sync(); setTimeout(sync, 120); setTimeout(sync, 360); }
-
-  base = visH();
-  if (vv){
-    vv.addEventListener('resize', later);
-    vv.addEventListener('scroll', sync);
-  }
-  window.addEventListener('resize', later);
-  window.addEventListener('orientationchange', function(){ base = visH(); setTimeout(sync, 260); });
-  document.addEventListener('focusin', function(e){
-    if (isInput(e.target)){
-      focusIn = true;
-      base = visH();                   /* 聚焦这一刻键盘通常还没弹起，用当前高度当基线 */
-      later();
-    }
-  });
-  document.addEventListener('focusout', function(e){
-    if (isInput(e.target)){
-      setTimeout(function(){
-        if (!isInput(document.activeElement)){ focusIn = false; sync(); }
-      }, 220);
-    }
-  });
-  window.addEventListener('load', function(){ base = visH(); setTimeout(sync, 200); });
 })();
 </script>
 </body>
