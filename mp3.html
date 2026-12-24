@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <title>MYHK 播放器 · 手机版</title>
 <style>
 :root{
@@ -18,11 +18,20 @@
   --brand2:#ff2f6d;
   --fm:#3ad0ff;
   --pb-h:70px;
+  /* ---- 自适应布局变量：<=480px 时的取值与固定宽度版逐一对应，手机端观感不变 ---- */
+  --app-max:480px;      /* 内容区 / 播放条 / 嵌套页的最大宽度 */
+  --dock-max:480px;     /* 悬浮模式钮所在条的最大宽度 */
+  --lyric-max:480px;    /* 全屏歌词层最大宽度 */
+  --pbar-max:900px;     /* 播放条内部内容的限宽，宽屏时控制键居中不散开 */
+  --pad-tab:10px;       /* 宫格左右内边距 */
+  --pad-x:12px;         /* 工具栏 / 卡片区左右内边距 */
+  --tab-col:5;          /* 宫格列数 */
+  --card-col:2;         /* 歌曲卡片列数 */
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html{height:100%}
 body{
-  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Source Han Sans SC","Noto Sans SC","WenQuanYi Micro Hei","Noto Sans Symbols2","Noto Sans Symbols","Segoe UI Symbol","Apple Color Emoji","Segoe UI Emoji",sans-serif;
   color:var(--txt);background:#000;min-height:100%;
   overflow-x:hidden;-webkit-font-smoothing:antialiased;
 }
@@ -35,12 +44,12 @@ body::before{
 button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer}
 input{font-family:inherit}
 img{display:block;-webkit-user-drag:none}
-.app{position:relative;z-index:1;max-width:480px;margin:0 auto;min-height:100vh;padding-bottom:calc(var(--pb-h) + 64px + env(safe-area-inset-bottom))}
+.app{position:relative;z-index:1;max-width:var(--app-max);margin:0 auto;min-height:100vh;padding-bottom:calc(var(--pb-h) + 64px + env(safe-area-inset-bottom))}
 
 /* ---------- 栏目宫格 ---------- */
 .tabs{
-  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
-  gap:4px;padding:calc(7px + env(safe-area-inset-top)) 10px 2px;
+  display:grid;grid-template-columns:repeat(var(--tab-col,5),minmax(0,1fr));
+  gap:4px;padding:calc(7px + env(safe-area-inset-top)) var(--pad-tab) 2px;
 }
 .tab{
   position:relative;min-height:36px;height:auto;padding:3px 2px;border-radius:10px;overflow:hidden;
@@ -62,7 +71,7 @@ img{display:block;-webkit-user-drag:none}
 .tab-ic svg{width:16px;height:16px}
 
 /* ---------- 栏目内筛选 ---------- */
-.m-toolbar{display:flex;align-items:center;gap:8px;margin:8px 12px 9px}
+.m-toolbar{display:flex;align-items:center;gap:8px;margin:8px var(--pad-x) 9px}
 .m-filter{
   flex:1 1 auto;min-width:0;height:44px;border-radius:14px;border:1px solid var(--line);
   background:var(--tab-bg);display:flex;align-items:center;gap:9px;padding:0 14px;
@@ -78,7 +87,7 @@ img{display:block;-webkit-user-drag:none}
 .search-clr{display:none;width:22px;height:22px;border-radius:50%;color:var(--sub);font-size:16px;line-height:1}
 
 /* ---------- 两列歌曲卡 ---------- */
-#songs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:0 12px}
+#songs{display:grid;grid-template-columns:repeat(var(--card-col,2),minmax(0,1fr));gap:6px;padding:0 var(--pad-x)}
 #songs .empty{
   grid-column:1 / -1;color:var(--sub);font-size:14px;text-align:center;margin-top:60px;
 }
@@ -133,7 +142,7 @@ body.is-playing .song.sel::before{background:linear-gradient(180deg,#ff5c8a,#ff2
 /* ---------- 悬浮：模式钮 + 词钮 ---------- */
 .dock{
   position:fixed;z-index:24;left:0;right:0;bottom:calc(var(--pb-h) + 5px + env(safe-area-inset-bottom));
-  max-width:480px;margin:0 auto;display:flex;justify-content:center;align-items:center;gap:11px;
+  max-width:var(--dock-max);margin:0 auto;display:flex;justify-content:center;align-items:center;gap:11px;
   pointer-events:none;
 }
 .dock button{pointer-events:auto}
@@ -155,7 +164,7 @@ body.is-playing .song.sel::before{background:linear-gradient(180deg,#ff5c8a,#ff2
 /* ---------- 底部播放条 ---------- */
 .pbar{
   position:fixed;z-index:25;left:0;right:0;bottom:0;
-  max-width:480px;margin:0 auto;
+  max-width:var(--app-max);margin:0 auto;
   background:linear-gradient(180deg,rgba(14,15,24,.96),rgba(7,8,13,.99));
   border-top:1px solid var(--line);
   padding:5px 10px calc(5px + env(safe-area-inset-bottom));
@@ -168,7 +177,7 @@ body.is-playing .song.sel::before{background:linear-gradient(180deg,#ff5c8a,#ff2
   transform:translate(-50%,-1px);opacity:0;box-shadow:0 1px 6px rgba(0,0,0,.5)}
 .seekline.drag .track,.seekline.drag .fill{height:3px}
 .seekline.drag .knob{opacity:1}
-.pbar-main{display:flex;align-items:center;gap:7px}
+.pbar-main{display:flex;align-items:center;gap:7px;width:100%;max-width:var(--pbar-max);margin:0 auto}
 .now{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:7px;position:relative}
 .fav-btn{
   position:relative;flex:0 0 auto;width:32px;height:32px;border-radius:50%;
@@ -195,7 +204,7 @@ body.is-playing .song.sel::before{background:linear-gradient(180deg,#ff5c8a,#ff2
 .ctrl .play svg{width:16px;height:16px}
 .ctrl .play:active{filter:brightness(1.08)}
 .times{text-align:center;font-size:11px;color:var(--sub);
-  font-variant-numeric:tabular-nums;margin-top:3px}
+  font-variant-numeric:tabular-nums;margin:3px auto 0;max-width:var(--pbar-max)}
 .times .slash{opacity:.55;margin:0 3px}
 
 /* EQ 柱状图（沿用桌面版符号） */
@@ -229,7 +238,7 @@ body.is-playing .song.sel::before{background:linear-gradient(180deg,#ff5c8a,#ff2
 .lyric-page{
   position:fixed;inset:0;z-index:35;display:none;
   background:rgba(6,7,12,.92);backdrop-filter:blur(18px);
-  flex-direction:column;max-width:480px;margin:0 auto;
+  flex-direction:column;max-width:var(--lyric-max);margin:0 auto;
 }
 body.lyric-on{overflow:hidden}
 body.lyric-on .lyric-page{display:flex}
@@ -282,7 +291,7 @@ body.lyric-on .lyric-page{display:flex}
 
 /* ---------- 嵌套搜索（布谷） ---------- */
 .nest{position:fixed;inset:0;z-index:45;display:none;background:#020617;overflow:hidden;
-  max-width:480px;margin:0 auto}
+  max-width:var(--app-max);margin:0 auto}
 body.nesting{overflow:hidden}
 body.nesting .app,body.nesting .dock{display:none}
 body.nesting .nest{display:block}
@@ -303,7 +312,7 @@ body.radio-page .dock{display:none}
 .toast{
   position:fixed;z-index:60;left:50%;top:calc(16px + env(safe-area-inset-top));
   transform:translateX(-50%) translateY(-12px);opacity:0;pointer-events:none;
-  max-width:86%;background:rgba(38,16,22,.94);border:1px solid rgba(255,107,129,.45);
+  max-width:min(86%,520px);background:rgba(38,16,22,.94);border:1px solid rgba(255,107,129,.45);
   color:#ffb3c0;font-size:13px;line-height:1.5;border-radius:12px;padding:9px 15px;
   transition:opacity .22s,transform .22s;text-align:center;
 }
@@ -336,6 +345,110 @@ body.radio-page .dock{display:none}
 /* 歌词层等弹层内部仍不显示系统滚动条，避免叠在文字上 */
 #lyricWrap::-webkit-scrollbar{width:0;height:0}
 #lyricWrap{scrollbar-width:none}
+
+/* ======== 锁定文字大小：部分手机浏览器会把网页文字放大（文字自增 / 大字号模式），
+   导致字号变大、卡片被撑高、一屏内容变少。此处两层锁定，页面在各浏览器保持一致 ======== */
+/* 第 1 层：禁止浏览器的文字自增（text autosizing / font boosting） */
+html,body{
+  -webkit-text-size-adjust:100%!important;
+  -moz-text-size-adjust:100%!important;
+  -ms-text-size-adjust:100%!important;
+  text-size-adjust:100%!important;
+}
+html{font-size:16px!important}
+body{font-size:16px!important;line-height:1.4}
+/* 第 2 层：逐条锁死字号，防止浏览器注入的“大字”样式覆盖
+   每条写两行：普通声明兜底老浏览器，calc 版本跟随 --fs 变量（被放大时按比例回缩） */
+.tab{font-size:18px!important}
+.tab{font-size:calc(18px * var(--fs,1))!important}
+.tab-tx{font-size:18px!important}
+.tab-tx{font-size:calc(18px * var(--fs,1))!important}
+.song .t1{font-size:18px!important}
+.song .t1{font-size:calc(18px * var(--fs,1))!important}
+.song .t2{font-size:14px!important}
+.song .t2{font-size:calc(14px * var(--fs,1))!important}
+.m-filter input{font-size:16px!important}
+.m-filter input{font-size:calc(16px * var(--fs,1))!important}
+.m-count{font-size:13px!important}
+.m-count{font-size:calc(13px * var(--fs,1))!important}
+.search-clr{font-size:16px!important}
+.search-clr{font-size:calc(16px * var(--fs,1))!important}
+.search-go{font-size:15px!important}
+.search-go{font-size:calc(15px * var(--fs,1))!important}
+.playing-tag{font-size:12.5px!important}
+.playing-tag{font-size:calc(12.5px * var(--fs,1))!important}
+.fav-del{font-size:16px!important}
+.fav-del{font-size:calc(16px * var(--fs,1))!important}
+.now .txt b{font-size:13px!important}
+.now .txt b{font-size:calc(13px * var(--fs,1))!important}
+.now .txt span{font-size:11.5px!important}
+.now .txt span{font-size:calc(11.5px * var(--fs,1))!important}
+.times{font-size:11px!important}
+.times{font-size:calc(11px * var(--fs,1))!important}
+.fab{font-size:14px!important}
+.fab{font-size:calc(14px * var(--fs,1))!important}
+.lyric-head b{font-size:16px!important}
+.lyric-head b{font-size:calc(16px * var(--fs,1))!important}
+.lyric-head button{font-size:18px!important}
+.lyric-head button{font-size:calc(18px * var(--fs,1))!important}
+#lyricWrap .empty{font-size:14px!important}
+#lyricWrap .empty{font-size:calc(14px * var(--fs,1))!important}
+.ln{font-size:15px!important}
+.ln{font-size:calc(15px * var(--fs,1))!important}
+.ln.on{font-size:17.5px!important}
+.ln.on{font-size:calc(17.5px * var(--fs,1))!important}
+.bar-cover{font-size:15px!important}
+.bar-cover{font-size:calc(15px * var(--fs,1))!important}
+.toast{font-size:13px!important}
+.toast{font-size:calc(13px * var(--fs,1))!important}
+#songs .empty{font-size:14px!important}
+#songs .empty{font-size:calc(14px * var(--fs,1))!important}
+
+/* 窄屏那一档同步锁死，否则会被上面的 18px 顶掉 */
+@media (max-width:374px){
+  .tab{font-size:17px!important}
+  .tab{font-size:calc(17px * var(--fs,1))!important}
+  .tab-tx{font-size:17px!important}
+  .tab-tx{font-size:calc(17px * var(--fs,1))!important}
+  .search-go{font-size:13px!important}
+  .search-go{font-size:calc(13px * var(--fs,1))!important}
+}
+
+/* =========================================================================
+   自适应页面宽度
+   ≤480px 完全沿用手机版（宫格 5 列 / 卡片 2 列 / 字号 18·18·14）；
+   更宽时内容区铺满视口，宫格与卡片按断点增加列数，底部播放条铺满、
+   其内部控件限宽居中，悬浮钮与歌词层居中限宽。字号与功能一律不变。
+   ========================================================================= */
+@media (min-width:481px){
+  :root{
+    --app-max:100%;--dock-max:560px;--lyric-max:640px;
+    --pad-tab:16px;--pad-x:18px;--tab-col:6;--card-col:3;
+  }
+}
+@media (min-width:641px){
+  :root{--pad-tab:18px;--pad-x:20px;--tab-col:7;--card-col:3;}
+}
+@media (min-width:768px){
+  :root{
+    --dock-max:620px;--lyric-max:720px;
+    --pad-tab:22px;--pad-x:24px;--tab-col:8;--card-col:4;
+  }
+  .tabs{gap:6px}
+  #songs{gap:8px}
+}
+@media (min-width:1024px){
+  :root{
+    --dock-max:680px;--lyric-max:780px;
+    --pad-tab:28px;--pad-x:30px;--tab-col:10;--card-col:5;
+  }
+}
+@media (min-width:1280px){
+  :root{
+    --dock-max:720px;--lyric-max:820px;
+    --pad-tab:34px;--pad-x:36px;--tab-col:12;--card-col:6;
+  }
+}
 </style>
 </head>
 <body>
@@ -548,6 +661,36 @@ function setTip(txt, cls){
   toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 2600);
 }
 function enc(v){ return encodeURIComponent(v == null ? '' : v); }
+
+/* 字形兜底：把“冒充汉字的兼容字符”（康熙部首、CJK 兼容汉字等）归位成正常汉字，
+   并剔除私用区 / 替换符 / 变体选择符等手机字体必然渲染成方块（豆腐块）的字符。
+   例：“呼吸第⼀口气的预谋”里的“⼀”是康熙部首，归位后成为汉字“一”。 */
+function fixGlyphs(v){
+  if(v == null) return v;
+  var str = String(v), out = '', i, cp, ch, lo, n;
+  for(i = 0; i < str.length; i++){
+    ch = str.charAt(i);
+    cp = str.charCodeAt(i);
+    if(cp >= 0xD800 && cp <= 0xDBFF && i + 1 < str.length){
+      lo = str.charCodeAt(i + 1);
+      if(lo >= 0xDC00 && lo <= 0xDFFF){ ch = str.substr(i, 2); cp = 0x10000 + ((cp - 0xD800) << 10) + (lo - 0xDC00); i++; }
+    }
+    if(cp === 0xFFFD || (cp & 0xFFFE) === 0xFFFE) continue;                      /* 替换符 U+FFFD / 非字符 U+FFFE、U+FFFF */
+    if(cp >= 0xFDD0 && cp <= 0xFDEF) continue;                                   /* 非字符区 */
+    if(cp >= 0xE000 && cp <= 0xF8FF) continue;                                   /* 私用区 PUA */
+    if(cp >= 0xF0000 && cp <= 0x10FFFD) continue;                                /* 补充私用区 */
+    if(cp >= 0xFE00 && cp <= 0xFE0F) continue;                                   /* 变体选择符 */
+    if(cp >= 0xE0100 && cp <= 0xE01EF) continue;                                 /* 变体选择符·补充 */
+    if(cp === 0x200B || cp === 0x200C || cp === 0x200D || cp === 0x2060 || cp === 0xFEFF) continue;  /* 零宽 / 连接符 */
+    if((cp >= 0x2F00 && cp <= 0x2FD5) || (cp >= 0x2E80 && cp <= 0x2EF3) ||
+       (cp >= 0xF900 && cp <= 0xFAFF) || (cp >= 0x2F800 && cp <= 0x2FA1F)){      /* 康熙部首 / 部首补充 / CJK 兼容汉字 */
+      try { n = ch.normalize('NFKC'); } catch(e){ n = ch; }
+      if(n && n !== ch && n.indexOf('\uFFFD') < 0){ out += n; continue; }
+    }
+    out += ch;
+  }
+  return out;
+}
 
 /* ---------------- 接口 URL ---------------- */
 /* 每首歌自带归属：api = 取源/封面域名，pid = 签名所属实例 key
@@ -1412,7 +1555,7 @@ function renderSongs(){
     }
     var nm = document.createElement('span');
     nm.className = 'nm-tx';
-    nm.textContent = s.name;
+    nm.textContent = fixGlyphs(s.name);
     t1.appendChild(nm);
     if(real === curIndex){
       var tag = document.createElement('span');
@@ -1423,7 +1566,7 @@ function renderSongs(){
 
     var t2 = document.createElement('div');
     t2.className = 't2';
-    t2.textContent = s.artist || (s.nav === 'fm' ? (s.freq || '电台直播') : (s.nav === 'search' ? '' : ''));
+    t2.textContent = fixGlyphs(s.artist || (s.nav === 'fm' ? (s.freq || '电台直播') : (s.nav === 'search' ? '' : '')));
 
     if(s.nav === 'search'){
       card.classList.add('name-only');
@@ -1472,9 +1615,10 @@ function playSrc(u){
 function setNow(s){
   var sub = s.artist || (s.nav === 'fm' ? (s.freq || '电台直播') : '未知艺术家');
   if(s.album) sub += ' · ' + s.album;
-  $('nowName').textContent = s.name;
+  sub = fixGlyphs(sub);
+  $('nowName').textContent = fixGlyphs(s.name);
   $('nowArtist').textContent = sub;
-  document.title = s.name + ' - ' + sub;
+  document.title = fixGlyphs(s.name) + ' - ' + sub;
 }
 
 var preTimer = null;      // 下一首预取计时器
@@ -1671,7 +1815,7 @@ function parseLRC(txt){
       if(ms.length === 1) ms += '00';
       times.push(parseInt(m[1], 10) * 60 + parseInt(m[2], 10) + parseInt(ms, 10) / 1000);
     }
-    var body = line.replace(tag, '').trim();
+    var body = fixGlyphs(line.replace(tag, '').trim());
     if(!body) return;
     times.forEach(function(t){ lyricLines.push({ t: t, txt: body }); });
   });
@@ -2111,6 +2255,95 @@ function syncModeDock(){
   };
 })();
 
+</script>
+
+<script>
+/* ====== 防“字体过大”：锁定每一处字号 ======
+   部分手机浏览器会给网页文字做“文字自增”或“大字号”处理，字号一变大会撑高卡片、
+   一屏内容变少、页面跟着走样。这里做三层防护：
+   1) text-size-adjust:100%!important        —— 关掉浏览器的文字自增（见上方样式）
+   2) 逐条 font-size:...!important           —— 压住浏览器注入的大字样式（见上方样式）
+   3) 下面：确证被放大时按比例回缩（--fs），再把关键字号用“内联 !important”写死；
+      内联 !important 优先级最高，可压过任何事后注入的大字样式 */
+(function(){
+  var root = document.documentElement;
+
+  /* 探测：单行 100px 字高的行盒被撑高，才说明文字确实被放大 */
+  function detectZoom(){
+    try{
+      if (root.hasAttribute('data-fs-fix')) return;
+      var probe = document.createElement('div');
+      probe.style.cssText = 'position:absolute;left:-9999px;top:0;width:4000px;height:auto;white-space:nowrap;'
+        + 'visibility:hidden;font-size:100px;line-height:1;font-family:inherit;padding:0;margin:0';
+      probe.textContent = '\u6c49Hxg\u4e00\u4e8c\u4e09';
+      (document.body || root).appendChild(probe);
+      var ph = probe.getBoundingClientRect().height || 0;
+      if (probe.parentNode) probe.parentNode.removeChild(probe);
+      /* 撑高超过 2 倍视为测量异常，宁可不修，免得把正常页面缩小 */
+      if (ph > 118 && ph < 201){
+        var k = 100 / ph;
+        if (k < 0.995){
+          root.style.setProperty('--fs', k.toFixed(3));
+          root.setAttribute('data-fs-fix', '1');
+        }
+      }
+    }catch(e){}
+  }
+
+  /* 各处目标字号：[常规, 窄屏(客户端宽 <=374px)]；歌词行不在此列，它有高亮态字号 */
+  var FS = {
+    '.tab':[18,17], '.tab-tx':[18,17],
+    '.song .t1':[18,18], '.song .t2':[14,14],
+    '.m-filter input':[16,16], '.m-count':[13,13], '.search-clr':[16,16], '.search-go':[15,13],
+    '.playing-tag':[12.5,12.5], '.fav-del':[16,16],
+    '.now .txt b':[13,13], '.now .txt span':[11.5,11.5], '.times':[11,11],
+    '.fab':[14,14], '.toast':[13,13], '#songs .empty':[14,14],
+    '.bar-cover':[15,15], '.lyric-head b':[16,16], '.lyric-head button':[18,18]
+  };
+
+  function lock(){
+    try{
+      var narrow = (root.clientWidth || 0) <= 374;
+      var fsv = parseFloat(getComputedStyle(root).getPropertyValue('--fs')) || 1;
+      for (var sel in FS){
+        var px = FS[sel][narrow ? 1 : 0];
+        var size = (px * fsv).toFixed(2) + 'px';
+        var els = document.querySelectorAll(sel), i;
+        for (i = 0; i < els.length; i++){
+          if (els[i].style.getPropertyValue('font-size') !== size){
+            els[i].style.setProperty('font-size', size, 'important');
+          }
+        }
+      }
+    }catch(e){}
+  }
+
+  var pending = false;
+  function schedule(){
+    if (pending) return;
+    pending = true;
+    var run = function(){ pending = false; lock(); };
+    if (window.requestAnimationFrame) requestAnimationFrame(run); else setTimeout(run, 16);
+  }
+
+  function start(){
+    detectZoom();   /* 先确证是否被放大，再据此写死字号 */
+    lock();
+    try{
+      /* 列表重建、卡片插入后补锁一次（只监听子节点变化，自身改样式不会回环） */
+      var mo = new MutationObserver(schedule);
+      mo.observe(document.body, {childList:true, subtree:true});
+    }catch(e){}
+    window.addEventListener('resize', schedule);
+    window.addEventListener('orientationchange', schedule);
+    /* 少数浏览器会在页面显示之后才注入大字样式，稍后再兜一次 */
+    setTimeout(lock, 300);
+    setTimeout(lock, 1200);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();
 </script>
 </body>
 </html>
