@@ -39,27 +39,27 @@ img{display:block;-webkit-user-drag:none}
 
 /* ---------- 栏目宫格 ---------- */
 .tabs{
-  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
-  gap:5px;padding:calc(7px + env(safe-area-inset-top)) 12px 2px;
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:4px;padding:calc(7px + env(safe-area-inset-top)) 10px 2px;
 }
 .tab{
-  position:relative;min-height:40px;height:auto;padding:4px 4px;border-radius:11px;overflow:hidden;
+  position:relative;min-height:36px;height:auto;padding:3px 2px;border-radius:10px;overflow:hidden;
   background:var(--tab-bg);color:var(--txt);
   font-size:18px;font-weight:400;letter-spacing:0;
-  display:flex;align-items:center;justify-content:center;gap:5px;
+  display:flex;align-items:center;justify-content:center;gap:3px;
   transition:background .18s,transform .12s;
 }
 .tab:active{transform:scale(.96)}
 .tab.off{opacity:.32}
 .tab .tab-bar{
-  position:absolute;left:0;top:18%;bottom:18%;width:4px;border-radius:0 3px 3px 0;
+  position:absolute;left:0;top:18%;bottom:18%;width:3px;border-radius:0 2px 2px 0;
   background:linear-gradient(180deg,var(--brand2),#ff7a4d);opacity:0;
 }
 .tab.active{background:var(--tab-hi)}
 .tab.active .tab-bar{opacity:1}
 .tab-tx{line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tab-ic{display:inline-flex;align-items:center}
-.tab-ic svg{width:20px;height:20px}
+.tab-ic svg{width:16px;height:16px}
 
 /* ---------- 栏目内筛选 ---------- */
 .m-toolbar{display:flex;align-items:center;gap:8px;margin:8px 12px 9px}
@@ -250,31 +250,34 @@ body.lyric-on .lyric-page{display:flex}
 .ln.on{color:#fff;font-weight:700;font-size:17.5px;text-shadow:0 0 22px rgba(124,92,255,.6)}
 
 /* ---------- 搜索框的两种范围：栏目内筛选 / 全网搜索 ---------- */
-.m-filter.web{border-color:rgba(255,47,109,.55);background:rgba(255,47,109,.09)}
+.m-filter.web{border-color:rgba(255,47,109,.55);background:rgba(255,47,109,.09);padding-right:0}
 .m-filter.web > svg{color:#ff5f8c}
 .m-filter .search-clr.show{display:grid;place-items:center}
 .m-count.web{color:#ff5f8c;font-weight:700}
+.m-filter.web .m-count{display:none}
 /* 全网范围：框内直接给一个实体「搜索」按钮，手机上不用靠软键盘回车 */
 .search-go{
   display:none;flex:0 0 auto;align-items:center;justify-content:center;
-  height:30px;padding:0 12px;border-radius:15px;
+  align-self:stretch;height:auto;padding:0 15px;border-radius:0 13px 13px 0;
   background:linear-gradient(135deg,#ff2f6d,#ff5f8c);color:#fff;
   -webkit-text-fill-color:#fff;   /* 部分手机浏览器会覆盖文字色，显式锁死为白 */
-  font-size:13px;font-weight:500;line-height:1;white-space:nowrap;letter-spacing:.5px;
+  font-size:15px;font-weight:600;line-height:1;white-space:nowrap;letter-spacing:.4px;
   text-shadow:0 1px 2px rgba(70,0,24,.35);   /* 浅粉底上加暗描边，白字更挺 */
   box-shadow:0 2px 8px rgba(255,47,109,.35);
-  transition:transform .15s,background .15s,box-shadow .15s;
+  transition:background .15s,box-shadow .15s,filter .15s;
 }
 .m-filter.web .search-go{display:inline-flex}
-.search-go:active{transform:scale(.93)}
+.search-go:active{filter:brightness(.9)}
 /* 空词时只压暗底色与阴影，文字保持纯白 —— 此前整颗按钮降透明度，白字被底色冲淡成灰字 */
 .m-filter.web[data-empty="1"] .search-go{
   background:linear-gradient(135deg,rgba(255,47,109,.42),rgba(255,95,140,.42));
   box-shadow:none;
 }
 @media (max-width:374px){
-  .search-go{padding:0 9px;font-size:12px}
-  .m-filter.web .m-count{display:none}
+  .search-go{padding:0 10px;font-size:13px;border-radius:0 12px 12px 0}
+  .tabs{gap:3px;padding-left:9px;padding-right:9px}
+  .tab{font-size:17px;padding:3px 1px;gap:2px}
+  .tab-ic svg{width:14px;height:14px}
 }
 
 /* ---------- 嵌套搜索（布谷） ---------- */
@@ -346,7 +349,7 @@ body.radio-page .dock{display:none}
       <input id="filter" type="text" autocomplete="off" enterkeyhint="enter" placeholder="栏目内歌手歌名搜索" aria-label="栏目内搜索" />
       <span class="m-count" id="count">—</span>
       <button class="search-clr" id="filterClear" type="button" aria-label="清空">×</button>
-      <button class="search-go" id="filterGo" type="button" aria-label="搜索">搜索</button>
+      <button class="search-go" id="filterGo" type="button" aria-label="全网搜索">全网搜索</button>
     </div>
   </div>
 
@@ -2009,7 +2012,7 @@ function setSearchScope(web){
   var fIn = $('filter');
   if(box) box.classList.toggle('web', searchWeb);
   if(fIn){
-    fIn.placeholder = searchWeb ? '全网搜索，输入歌名 / 歌手后回车' : '栏目内歌手歌名搜索';
+    fIn.placeholder = searchWeb ? '全网搜索，输入歌名 / 歌手' : '栏目内歌手歌名搜索';
     fIn.setAttribute('enterkeyhint', searchWeb ? 'search' : 'enter');
     fIn.value = '';                     // 换范围即清空：各自回到该范围的初始状态
   }
@@ -2041,7 +2044,7 @@ function toggleSearchScope(){
   setSearchScope(next);
   var fIn = $('filter');
   if(fIn) fIn.focus();
-  setTip(next ? '已切换到全网搜索：输入后回车' : '已切回栏目内搜索', 'ok');
+  setTip(next ? '已切换到全网搜索：输入后点「全网搜索」' : '已切回栏目内搜索', 'ok');
 }
 
 /* ---------------- 手机端事件绑定 ---------------- */
