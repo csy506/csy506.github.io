@@ -1156,27 +1156,29 @@ function fillSpecial(sh){
 }
 
 /* ---------------- 歌单列表 ---------------- */
-/* ---------------- 手机栏目宫格（4 列，顺序按设计稿） ---------------- */
+/* ---------------- 手机栏目宫格（4 列，顺序按最新指定） ----------------
+   数组顺序 = 页面按钮从左到右、从上到下的显示顺序；
+   每一条的 kw / special / action 与原定义保持一致，仅调整先后。 */
 var TABS = [
   { name: '热歌', kw: ['热歌榜'] },
-  { name: '说唱', kw: ['说唱榜'] },
-  { name: '韩语', kw: ['韩语榜'] },
-  { name: '酷升', kw: ['飙升'] },
   { name: '飙升', kw: ['飙升榜'] },
-  { name: '古典', kw: ['古典榜'] },
-  { name: '日语', kw: ['日语榜'] },
-  { name: '歌手', special: 'artist' },
   { name: '新歌', kw: ['新歌榜'] },
-  { name: '电音', kw: ['电音榜'] },
-  { name: '欧美', kw: ['欧美热歌'] },
-  { name: '电台', special: 'fm' },
-  { name: '爆款', kw: ['爆款榜'] },
   { name: '古风', kw: ['古风榜'] },
+  { name: '古典', kw: ['古典榜'] },
   { name: '酷热', kw: ['QQ热歌'] },
-  { name: '搜索', action: 'search' },
+  { name: '酷升', kw: ['飙升'] },
+  { name: '新品', kw: ['QQ新歌', '新品'] },
   { name: '原创', kw: ['原创榜'] },
   { name: 'ACG', kw: ['acg', '动漫'] },
-  { name: '新品', kw: ['QQ新歌', '新品'] },
+  { name: '欧美', kw: ['欧美热歌'] },
+  { name: '说唱', kw: ['说唱榜'] },
+  { name: '日语', kw: ['日语榜'] },
+  { name: '韩语', kw: ['韩语榜'] },
+  { name: '电音', kw: ['电音榜'] },
+  { name: '爆款', kw: ['爆款榜'] },
+  { name: '电台', special: 'fm' },
+  { name: '歌手', special: 'artist' },
+  { name: '搜索', action: 'search' },
   { name: '收藏', action: 'fav' }
 ];
 var tabSheetMap = {};   // 标签序号 → sheets 索引（匹配不到则禁用）
@@ -2083,6 +2085,13 @@ function saveFavStore(arr){
 function favable(s){
   return !!s && s.nav !== 'search' && s.id != null;
 }
+/* 收藏针对「正在播放」的条目，而不是当前列表里被点中的行：
+   切换栏目后 songs / curIndex 会被整套换成新栏目的曲目（curIndex 归 -1），
+   但上一栏目的那首歌仍在播放，此时 songs[curIndex] 已经是 undefined。
+   所以优先取在播项 curPlay，取不到再回退到列表当前行，保证切栏目后在播歌仍可收藏。 */
+function favTarget(){
+  return curPlay || songs[curIndex] || null;
+}
 /* 歌曲用「歌名|歌手」，电台频道用「fm|电台名」，两者互不冲突 */
 function favIdOf(s){
   if(s && s.nav === 'fm') return 'fm|' + String(s.name || '');
@@ -2104,7 +2113,7 @@ function favClean(s){
   };
 }
 function toggleFav(){
-  var s = songs[curIndex];
+  var s = favTarget();
   if(!favable(s)){ setTip('当前内容不支持收藏', 'err'); return; }
   var store = loadFavStore();
   var fid = favIdOf(s);
@@ -2127,7 +2136,7 @@ function removeFav(fid){
 function syncFavHeart(){
   var h = $('favBtn');
   if(!h) return;
-  var s = songs[curIndex];
+  var s = favTarget();
   var on = favable(s) && isFaved(s);
   h.classList.toggle('on', on);
   h.setAttribute('aria-label', on ? '取消收藏' : '收藏频道');
