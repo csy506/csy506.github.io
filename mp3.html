@@ -84,27 +84,33 @@ img{display:block;-webkit-user-drag:none}
 }
 .m-filter input::placeholder{color:#6b7490}
 .m-count{flex:0 0 auto;font-size:13px;line-height:1;color:#8b93ad;white-space:nowrap;padding-left:2px}
+/* 栏目内搜不到（结果 0 条）时：计数位「N 首」直接变身为固定的「全网搜索」按钮。
+   与顶部全网范围的「全网搜索」按钮同一套配色，点了就走内嵌的第三方搜索结果页。
+   order:2 让它在清空「×」之后落到行尾，像一颗固定在框内的 CTA。 */
+.m-count.go{
+  order:2;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;
+  align-self:stretch;height:auto;margin-left:3px;padding:0 13px;border-radius:11px;
+  background:linear-gradient(135deg,#ff2f6d,#ff5f8c);color:#fff;
+  -webkit-text-fill-color:#fff;   /* 部分手机浏览器会覆盖文字色，显式锁死为白 */
+  font-size:13px;font-weight:700;line-height:1;white-space:nowrap;letter-spacing:.4px;
+  text-shadow:0 1px 2px rgba(70,0,24,.35);   /* 浅粉底上加暗描边，白字更挺 */
+  box-shadow:0 2px 8px rgba(255,47,109,.35);
+  transition:filter .15s;
+}
+.m-count.go:active{filter:brightness(.9)}
 .search-clr{display:none;width:22px;height:22px;border-radius:50%;color:var(--sub);font-size:16px;line-height:1}
 
 /* ---------- 两列歌曲卡 ---------- */
 #songs{display:grid;grid-template-columns:repeat(var(--card-col,2),minmax(0,1fr));gap:6px;padding:0 var(--pad-x)}
 #songs .empty{
-  grid-column:1 / -1;color:var(--sub);font-size:14px;text-align:center;margin-top:60px;
-  display:flex;flex-direction:column;align-items:center;   /* 文案与「全网搜索」按钮上下竖排 */
+  grid-column:1 / -1;color:var(--sub);font-size:14px;text-align:center;margin-top:20px;   /* 紧贴搜索框下方，不再留一大段空高 */
+  display:flex;flex-direction:column;align-items:center;
 }
-/* ---------- 栏目内搜不到时的「全网搜索」按钮 ---------- */
-/* 与顶部搜索框内的「全网搜索」按钮同一套配色，点了就走内嵌的第三方搜索结果页 */
-#songs .empty .empty-search{
-  display:inline-flex;align-items:center;justify-content:center;
-  margin-top:13px;padding:9px 17px;border-radius:999px;
-  background:linear-gradient(135deg,#ff2f6d,#ff5f8c);color:#fff;
-  -webkit-text-fill-color:#fff;   /* 部分手机浏览器会覆盖文字色，显式锁死为白 */
-  font-size:14px;font-weight:600;line-height:1;white-space:nowrap;letter-spacing:.3px;
-  text-shadow:0 1px 2px rgba(70,0,24,.35);   /* 浅粉底上加暗描边，白字更挺 */
-  box-shadow:0 2px 10px rgba(255,47,109,.35);
-  transition:filter .15s;
-}
-#songs .empty .empty-search:active{filter:brightness(.9)}
+/* ---------- 栏目内搜不到时的两行提示 ---------- */
+/* 第一行「栏目内缺少结果」，第二行「推荐全网搜索」，引导去点搜索框计数位上的固定按钮 */
+#songs .empty .empty-line{display:block;line-height:1.6}
+#songs .empty .empty-line.sub{margin-top:2px;color:#8b93ad;font-size:13px}
 .song{
   position:relative;min-height:62px;padding:8px 11px 7px;border-radius:13px;
   background:var(--card);border:1px solid transparent;overflow:hidden;
@@ -1562,24 +1568,23 @@ function renderSongs(){
   if(!view.length){
     var e = document.createElement('div');
     e.className = 'empty';
-    var eTx = document.createElement('span');
-    eTx.textContent = emptyMsg;
-    e.appendChild(eTx);
-    /* 栏目内搜不到时，在文案下方再给一个「全网搜索」：点了等于按下顶部搜索框的「搜索」，
-       交给内嵌的第三方搜索结果页。全网范围本身已直连搜索，不再重复给按钮 */
-    var eKw = emptySearchKeyword();
-    if(eKw){
-      var eBtn = document.createElement('button');
-      eBtn.type = 'button';
-      eBtn.className = 'empty-search';
-      eBtn.setAttribute('aria-label', '全网搜索');
-      eBtn.textContent = '全网搜索「' + eKw + '」';
-      eBtn.onclick = function(ev){
-        if(ev && ev.stopPropagation) ev.stopPropagation();
-        emptySearchGo();
-      };
-      e.appendChild(eBtn);
+    /* 栏目内搜索落空（「没有匹配的歌曲 / 歌手 / 电台」）时，文案换两行：
+       第一行「栏目内缺少结果」，第二行「推荐全网搜索」，引导去点搜索框计数位上的固定按钮。
+       收藏页、名称数据读取失败等其它空态仍沿用原本文案。 */
+    if(/^没有匹配/.test(emptyMsg)){
+      [['栏目内缺少结果', ''], ['推荐全网搜索', ' sub']].forEach(function(p){
+        var ln = document.createElement('span');
+        ln.className = 'empty-line' + p[1];
+        ln.textContent = p[0];
+        e.appendChild(ln);
+      });
+    } else {
+      var eTx = document.createElement('span');
+      eTx.className = 'empty-line';
+      eTx.textContent = emptyMsg;
+      e.appendChild(eTx);
     }
+    /* 「全网搜索」按钮已固定在搜索框的计数位（结果 0 条时出现），这里只留两行引导文案 */
     box.appendChild(e);
     return;
   }
@@ -2027,7 +2032,12 @@ function bind(){
   fIn.onkeydown = function(e){
     if(e.key !== 'Enter' && e.keyCode !== 13) return;
     e.preventDefault();
-    if(!searchWeb){ this.blur(); return; }      // 栏目内范围：回车只收起键盘
+    if(!searchWeb){
+      /* 栏目内范围：搜到结果时回车只收起键盘；搜到 0 条时回车等同按下「全网搜索」，
+         直接走内嵌的第三方搜索结果页 */
+      if(shouldOfferWebSearch()){ emptySearchGo(); return; }
+      this.blur(); return;
+    }
     var q = this.value.trim();
     if(q) nestSearch(q);
   };
@@ -2209,13 +2219,15 @@ function songHit(s, k){
   var k2 = k.replace(/\s+/g, '');
   return !!k2 && hay.replace(/\s+/g, '').indexOf(k2) >= 0;
 }
-/* 栏目内搜索无结果时，「全网搜索」按钮要用的关键词：取当前搜索框里的内容。
-   只在栏目内范围、非收藏页、且框内有词时给按钮；全网范围本身直连搜索，不重复给。 */
-function emptySearchKeyword(){
-  if(searchWeb || favMode) return '';
+/* 栏目内搜索落空（结果为 0 条）时，搜索框计数位「N 首」变身为固定的「全网搜索」按钮，
+   此时软键盘回车也等同按下这颗按钮。只在栏目内范围、非收藏页、框内有词、且确实没筛到结果时成立；
+   全网范围本身直连搜索，不再重复给按钮。 */
+function shouldOfferWebSearch(){
+  if(searchWeb || favMode) return false;
   var fIn = $('filter');
-  if(!fIn) return '';
-  return String(fIn.value || '').replace(/\s+/g, ' ').trim();
+  if(!fIn) return false;
+  var v = String(fIn.value || '').replace(/\s+/g, ' ').trim();
+  return !!v && view.length === 0;
 }
 /* 空列表里的「全网搜索」按钮：与顶部搜索框内的「搜索」按钮同一条链路 ——
    切到全网范围（保留框内关键词）并打开内嵌的第三方搜索结果页。 */
@@ -2269,6 +2281,17 @@ function applyCountTag(){
   var c = $('count');
   if(!c) return;
   c.classList.toggle('web', searchWeb);
+  /* 栏目内搜索结果为 0 条：计数位直接变身成固定的「全网搜索」按钮（点了=第三方全网搜索） */
+  var offer = shouldOfferWebSearch();
+  c.classList.toggle('go', offer);
+  if(offer){
+    c.textContent = '全网搜索';
+    c.setAttribute('role', 'button');
+    c.setAttribute('aria-label', '全网搜索');
+    return;
+  }
+  c.removeAttribute('role');
+  c.removeAttribute('aria-label');
   if(searchWeb) c.textContent = '全网';
   else c.textContent = view.length + ' ' + countUnit();
 }
@@ -2283,6 +2306,16 @@ function toggleSearchScope(){
 
 /* ---------------- 手机端事件绑定 ---------------- */
 function bindMobile(){
+  /* 搜索框计数位变身成的「全网搜索」按钮：只在结果 0 条（带 .go）时可点，
+     点了等同按下顶部搜索框的「搜索」，打开内嵌的第三方搜索结果页 */
+  var cTag = $('count');
+  if(cTag){
+    cTag.onclick = function(ev){
+      if(!this.classList.contains('go')) return;
+      if(ev && ev.stopPropagation) ev.stopPropagation();
+      emptySearchGo();
+    };
+  }
   $('favBtn').onclick = function(ev){
     if(ev && ev.stopPropagation) ev.stopPropagation();
     toggleFav();
