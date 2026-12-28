@@ -90,7 +90,21 @@ img{display:block;-webkit-user-drag:none}
 #songs{display:grid;grid-template-columns:repeat(var(--card-col,2),minmax(0,1fr));gap:6px;padding:0 var(--pad-x)}
 #songs .empty{
   grid-column:1 / -1;color:var(--sub);font-size:14px;text-align:center;margin-top:60px;
+  display:flex;flex-direction:column;align-items:center;   /* 文案与「全网搜索」按钮上下竖排 */
 }
+/* ---------- 栏目内搜不到时的「全网搜索」按钮 ---------- */
+/* 与顶部搜索框内的「全网搜索」按钮同一套配色，点了就走内嵌的第三方搜索结果页 */
+#songs .empty .empty-search{
+  display:inline-flex;align-items:center;justify-content:center;
+  margin-top:13px;padding:9px 17px;border-radius:999px;
+  background:linear-gradient(135deg,#ff2f6d,#ff5f8c);color:#fff;
+  -webkit-text-fill-color:#fff;   /* 部分手机浏览器会覆盖文字色，显式锁死为白 */
+  font-size:14px;font-weight:600;line-height:1;white-space:nowrap;letter-spacing:.3px;
+  text-shadow:0 1px 2px rgba(70,0,24,.35);   /* 浅粉底上加暗描边，白字更挺 */
+  box-shadow:0 2px 10px rgba(255,47,109,.35);
+  transition:filter .15s;
+}
+#songs .empty .empty-search:active{filter:brightness(.9)}
 .song{
   position:relative;min-height:62px;padding:8px 11px 7px;border-radius:13px;
   background:var(--card);border:1px solid transparent;overflow:hidden;
@@ -1095,7 +1109,7 @@ function loadSpecial(sh){
   $('headPic').style.visibility = '';
   $('headPic').src = specialIcon(sh.special);
   $('headName').textContent = cleanSheetName(sh.songSheetName);
-  $('filter').value = '';
+  /* 输入框内容保留：栏目之间共用同一个搜索框，切过去就按框里这个词筛 */
   songs = []; view = []; curIndex = -1;
   emptyMsg = '没有匹配的名称';
   if(sh._rows && sh._rows.length){ fillSpecial(sh); return; }
@@ -1150,7 +1164,7 @@ function fillSpecial(sh){
   });
   $('headSub').textContent = '共 ' + songs.length + (isArtist ? ' 位歌手' : ' 个电台');
   emptyMsg = isArtist ? '没有匹配的歌手' : '没有匹配的电台';
-  view = songs.slice();
+  view = filterByInput();                 // 切栏目后按搜索框现有内容筛选新列表
   curIndex = -1;
   renderSongs();
 }
@@ -1312,9 +1326,8 @@ function selectSheet(i){
   $('headPic').src = sheetCover(sh);
   $('headName').textContent = cleanSheetName(sh.songSheetName);
   $('headSub').textContent = (sh.author || '') + ' · 共 ' + songs.length + ' 首';
-  $('filter').value = '';
   emptyMsg = '没有匹配的歌曲';
-  view = songs.slice();
+  view = filterByInput();                 // 切栏目后按搜索框现有内容筛选新列表
   curIndex = -1;
   renderSongs();
 }
@@ -1377,7 +1390,12 @@ function isRadioPage(){
   return allFmList();
 }
 function syncRadioUI(){
-  document.body.classList.toggle('radio-page', isRadioPage());
+  var rp = isRadioPage();
+  document.body.classList.toggle('radio-page', rp);
+  var fIn = $('filter');
+  if(fIn && !searchWeb){                       // 栏目内范围：电台页提示可按频率搜
+    fIn.placeholder = rp ? '栏目内电台名 / 频率搜索' : '栏目内歌手歌名搜索';
+  }
 }
 
 /* 歌手榜：点击歌手名 = 在顶部搜索框填入该名字并触发嵌套搜索（不再直接播歌） */
@@ -1544,7 +1562,24 @@ function renderSongs(){
   if(!view.length){
     var e = document.createElement('div');
     e.className = 'empty';
-    e.textContent = emptyMsg;
+    var eTx = document.createElement('span');
+    eTx.textContent = emptyMsg;
+    e.appendChild(eTx);
+    /* 栏目内搜不到时，在文案下方再给一个「全网搜索」：点了等于按下顶部搜索框的「搜索」，
+       交给内嵌的第三方搜索结果页。全网范围本身已直连搜索，不再重复给按钮 */
+    var eKw = emptySearchKeyword();
+    if(eKw){
+      var eBtn = document.createElement('button');
+      eBtn.type = 'button';
+      eBtn.className = 'empty-search';
+      eBtn.setAttribute('aria-label', '全网搜索');
+      eBtn.textContent = '全网搜索「' + eKw + '」';
+      eBtn.onclick = function(ev){
+        if(ev && ev.stopPropagation) ev.stopPropagation();
+        emptySearchGo();
+      };
+      e.appendChild(eBtn);
+    }
     box.appendChild(e);
     return;
   }
@@ -1986,9 +2021,7 @@ function bind(){
     if(box) box.setAttribute('data-empty', v.trim() ? '0' : '1');
     if(searchWeb) return;                       // 全网范围：不筛列表，回车才搜索
     var k = v.trim().toLowerCase();
-    view = !k ? songs.slice() : songs.filter(function(s){
-      return (s.name + ' ' + s.artist + ' ' + s.album).toLowerCase().indexOf(k) >= 0;
-    });
+    view = !k ? songs.slice() : songs.filter(function(s){ return songHit(s, k); });
     renderSongs();
   };
   fIn.onkeydown = function(e){
@@ -2143,17 +2176,15 @@ function syncFavHeart(){
 }
 function openFav(silent){
   closeNest();
-  setSearchScope(false);
+  setSearchScope(false, true);          // 进收藏页同样保留输入框内容，并切回「栏目内」范围
   favMode = true;
   realSongsBak = realSongsBak || songs;
   favSongs = loadFavStore();
   songs = favSongs;
-  view = songs.slice();
+  view = filterByInput();               // 按搜索框现有内容筛收藏列表
   curIndex = -1;
   $('headName').textContent = '我的收藏';
   $('headSub').textContent = '共 ' + songs.length + ' 个收藏频道';
-  $('filter').value = '';
-  $('filterClear').classList.remove('show');
   emptyMsg = '还没有收藏，播放时点左下角爱心收藏频道';
   syncTabs();
   renderSongs();
@@ -2168,7 +2199,51 @@ function exitFav(){
 }
 
 /* ---------------- 搜索框范围切换（栏目内 / 全网） ---------------- */
-function setSearchScope(web){
+/* 栏目内筛选的统一匹配函数：歌名 / 歌手 / 专辑 / 电台频率小标题（FM 106.1 等）都参与。
+   再把关键词与字段一起去掉空格比一次，这样「FM106.1」与「FM 106.1」两种写法都能命中电台小标题。 */
+function songHit(s, k){
+  k = String(k == null ? '' : k).toLowerCase();
+  if(!k) return true;
+  var hay = (String(s.name || '') + ' ' + String(s.artist || '') + ' ' + String(s.album || '') + ' ' + String(s.freq || '')).toLowerCase();
+  if(hay.indexOf(k) >= 0) return true;
+  var k2 = k.replace(/\s+/g, '');
+  return !!k2 && hay.replace(/\s+/g, '').indexOf(k2) >= 0;
+}
+/* 栏目内搜索无结果时，「全网搜索」按钮要用的关键词：取当前搜索框里的内容。
+   只在栏目内范围、非收藏页、且框内有词时给按钮；全网范围本身直连搜索，不重复给。 */
+function emptySearchKeyword(){
+  if(searchWeb || favMode) return '';
+  var fIn = $('filter');
+  if(!fIn) return '';
+  return String(fIn.value || '').replace(/\s+/g, ' ').trim();
+}
+/* 空列表里的「全网搜索」按钮：与顶部搜索框内的「搜索」按钮同一条链路 ——
+   切到全网范围（保留框内关键词）并打开内嵌的第三方搜索结果页。 */
+function emptySearchGo(){
+  var fIn = $('filter');
+  var q = fIn ? String(fIn.value || '').replace(/\s+/g, ' ').trim() : '';
+  if(!q){ setTip('请输入要搜索的歌名 / 歌手', 'err'); return ''; }
+  fIn.blur();                     // 收起软键盘，避免遮住结果页
+  setSearchScope(true, true);     // 与顶部搜索框一致：切到全网范围、保留框内关键词
+  nestSearch(q);                  // 实际搜索由内嵌的第三方搜索页完成
+  return q;
+}
+/* 按搜索框现有内容筛选当前列表：栏目之间共用同一个输入框，切过去就按框里这个词筛新栏目的曲目。
+   全网范围不筛列表；空词回到完整曲目。同步清空按钮与框内「搜索」按钮的亮灭状态。 */
+function filterByInput(){
+  var fIn = $('filter');
+  var v = fIn ? String(fIn.value || '') : '';
+  var k = v.trim().toLowerCase();
+  var box = document.querySelector('.m-filter');
+  if(box) box.setAttribute('data-empty', v.trim() ? '0' : '1');   // 有词时框内「搜索」按钮点亮
+  var clr = $('filterClear');
+  if(clr) clr.classList.toggle('show', !!v);
+  if(searchWeb || !k) view = songs.slice();       // 全网范围不筛列表；空词回到完整曲目
+  else view = songs.filter(function(s){ return songHit(s, k); });
+  return view;
+}
+/* keepValue=true 时保留输入框内容：范围切换与栏目切换都用它，两种范围共用一个输入框。 */
+function setSearchScope(web, keepValue){
   searchWeb = !!web;
   var box = document.querySelector('.m-filter');
   var fIn = $('filter');
@@ -2176,12 +2251,9 @@ function setSearchScope(web){
   if(fIn){
     fIn.placeholder = searchWeb ? '全网搜索，输入歌名 / 歌手' : '栏目内歌手歌名搜索';
     fIn.setAttribute('enterkeyhint', searchWeb ? 'search' : 'enter');
-    fIn.value = '';                     // 换范围即清空：各自回到该范围的初始状态
+    if(!keepValue) fIn.value = '';
   }
-  if(box) box.setAttribute('data-empty', '1');   // 空词时框内「搜索」按钮压暗
-  var clr = $('filterClear');
-  if(clr) clr.classList.remove('show');
-  view = songs.slice();                 // 列表回到当前栏目的完整曲目
+  filterByInput();
   renderSongs();                        // 计数随范围一起刷新
   syncTabs();
 }
@@ -2203,7 +2275,7 @@ function applyCountTag(){
 function toggleSearchScope(){
   if(nestOn) closeNest();                 // 在内嵌搜索页时先回到本页
   var next = !searchWeb;
-  setSearchScope(next);
+  setSearchScope(next, true);             // 保留输入框里的内容，两种范围共用一个输入框
   var fIn = $('filter');
   if(fIn) fIn.focus();
   setTip(next ? '已切换到全网搜索：输入后点「全网搜索」' : '已切回栏目内搜索', 'ok');
@@ -2288,9 +2360,8 @@ function syncModeDock(){
   var _selectSheet = selectSheet;
   selectSheet = function(i){
     favMode = false;
-    setSearchScope(false);              // 切栏目回到「栏目内筛选」这一默认范围
-    _selectSheet(i);
-    $('filterClear').classList.remove('show');
+    setSearchScope(false, true);        // 切栏目回到「栏目内」范围，并保留输入框里的关键词
+    _selectSheet(i);                    // 内部按框内关键词筛选新栏目
     syncRadioUI();
   };
   var _closeNest = closeNest;
