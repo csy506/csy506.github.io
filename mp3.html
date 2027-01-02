@@ -331,53 +331,41 @@ body.nesting .nest{display:flex}
    对 24 小时直播流没有实际作用，整条隐藏；离开后自动恢复 */
 body.radio-page .dock{display:none}
 
-/* 顶部工具条：返回 + 搜索框
-   高度与内部控件尺寸全部写死为固定像素并 flex-shrink:0：手机浏览器把网页字号放大、
-   或把缩放调成非 100% 时，工具条不会跟着变高变矮，嵌入页的起点位置保持稳定 */
+/* 顶部工具条：返回 + 搜索框 */
 .nest-bar{
-  flex:0 0 auto;box-sizing:border-box;overflow:hidden;
-  height:calc(50px + env(safe-area-inset-top));min-height:calc(50px + env(safe-area-inset-top));
-  max-height:calc(50px + env(safe-area-inset-top));
-  display:flex;align-items:center;gap:8px;
+  flex:0 0 auto;display:flex;align-items:center;gap:8px;
   padding:calc(8px + env(safe-area-inset-top)) 12px 8px;
   background:#0b1020;border-bottom:1px solid rgba(255,255,255,.06);
 }
 .nest-back{
-  flex:0 0 34px;box-sizing:border-box;width:34px;height:34px;padding:0;line-height:1;
-  border-radius:50%;display:grid;place-items:center;touch-action:manipulation;
+  flex:0 0 auto;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;
   color:#fff;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);
 }
 .nest-back svg{width:20px;height:20px}
 .nest-srch{
-  flex:1 1 auto;box-sizing:border-box;display:flex;align-items:center;min-width:0;
-  height:34px;min-height:34px;max-height:34px;overflow:hidden;
+  flex:1 1 auto;display:flex;align-items:center;min-width:0;height:34px;overflow:hidden;
   background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:17px;
 }
 .nest-srch input{
-  flex:1 1 auto;box-sizing:border-box;min-width:0;height:100%;padding-left:13px;line-height:normal;
-  background:transparent;border:0;outline:none;font-family:inherit;
+  flex:1 1 auto;min-width:0;height:100%;padding-left:13px;background:transparent;border:0;outline:none;
   color:#fff;font-size:calc(13px * var(--fs,1));-webkit-appearance:none;
-  -webkit-text-size-adjust:100%;text-size-adjust:100%;
 }
 .nest-srch input::placeholder{color:rgba(255,255,255,.45)}
 .nest-srch input::-webkit-search-cancel-button{display:none}
 .nest-go{
-  flex:0 0 auto;box-sizing:border-box;height:100%;padding:0 15px;border:0;color:#fff;
-  line-height:1;white-space:nowrap;touch-action:manipulation;
+  flex:0 0 auto;height:100%;padding:0 15px;border:0;color:#fff;
   font-size:calc(13px * var(--fs,1));background:linear-gradient(135deg,#ff2f6d,#ff5f8c);
 }
 
 /* 站内四入口：最新 / 人气 / 精选 / 收藏（对应第三方站内路径，点了在嵌入页里打开） */
 .nest-quick{
-  flex:0 0 auto;box-sizing:border-box;display:flex;gap:8px;padding:8px 12px;
-  height:46px;min-height:46px;max-height:46px;overflow-x:auto;overflow-y:hidden;
+  flex:0 0 auto;display:flex;gap:8px;padding:8px 12px;overflow-x:auto;
   background:#0b1020;border-bottom:1px solid rgba(255,255,255,.06);
-  -webkit-overflow-scrolling:touch;touch-action:manipulation;
+  -webkit-overflow-scrolling:touch;
 }
 .nest-quick::-webkit-scrollbar{display:none}
 .nest-quick button{
-  flex:0 0 auto;box-sizing:border-box;height:30px;min-height:30px;padding:0 15px;border-radius:15px;
-  line-height:1;white-space:nowrap;touch-action:manipulation;
+  flex:0 0 auto;height:30px;padding:0 15px;border-radius:15px;
   font-size:calc(13px * var(--fs,1));color:rgba(255,255,255,.82);
   background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);
 }
@@ -388,26 +376,19 @@ body.radio-page .dock{display:none}
 /* 内容区：第三方页整体上移 100px，正好把它自己的顶部（公告条 + 移动头部）裁到屏幕外，
    其内容区自带 margin-top:100px，裁掉后内容恰好从工具条下沿开始；
    宽度锁在 767px 内，使其始终走移动版布局，不出现宽屏专属的侧边悬浮下载按钮 */
-.nest-body{position:relative;flex:1 1 auto;min-height:0;overflow:hidden;background:#020617;
-  overscroll-behavior:contain}
+.nest-body{position:relative;flex:1 1 auto;overflow:hidden;background:#020617}
 .nest-body>iframe{
   position:absolute;top:-100px;left:0;right:0;margin:0 auto;
-  width:100%;max-width:767px;height:calc(100% + 100px);display:block;
+  width:100%;max-width:767px;height:calc(100% + 100px);
   border:0;background:#020617;
-  -webkit-text-size-adjust:100%;text-size-adjust:100%;
 }
 /* 下载按钮屏蔽条：第三方列表每行右侧的圆形按钮依次是「播放 / 下载 / 爱心」，
-   中间那个「下载」是站方的下载推广，本页不需要。
-   用一条与页面同色的窄条长期盖住它，触摸/点击也落在本层，不会触发下载；
-   爱心与播放按钮不受影响。右侧偏移按内容右缘固定，各种屏宽通用。
-   实测（手机版列表行，距内容右缘）：爱心图标约 38~52px、播放图标约 118~131px、
-   下载图标约 72~91px；遮条取右侧 60px 起、宽 37px，即 60~97px 这一段，
-   完整盖住下载图标，与爱心图标留 8px、与播放图标留 21px，不误伤左右两钮。
-   底部留白 77px：实测第三方自带的底部播放条顶边界约在距底 68px，正好让开。
-   下面这组是 CSS 兜底值，实际位置由 fitNestLayout() 按实时测量重算（见脚本），
-   以便手机浏览器放大字号 / 改变缩放、或宽窗下嵌入页居中留白时仍然贴住那一格 */
+   第二格那个「下载」（距内容右缘 66~102px）是站方的下载推广，本页不需要。
+   用一条与列表行同色的窄条永久盖住这一格，触摸/点击也落在本层，不会触发下载；
+   爱心与播放按钮不受影响。右侧偏移按内容右缘固定，各种屏宽通用；
+   底部留出 72px 避开第三方自带的底部播放条。 */
 .nest-body>.nest-hide-dl{
-  position:absolute;top:0;bottom:77px;right:60px;width:37px;z-index:2;
+  position:absolute;top:2px;bottom:72px;right:64px;width:42px;z-index:2;
   background:#030615;
 }
 
@@ -506,14 +487,6 @@ body{font-size:16px!important;line-height:1.4}
 .toast{font-size:calc(13px * var(--fs,1))!important}
 #songs .empty{font-size:14px!important}
 #songs .empty{font-size:calc(14px * var(--fs,1))!important}
-/* 嵌入页工具条（返回 / 搜索框 / 搜索 / 四个入口）同样逐条锁死，
-   它被撑高会把整块嵌入区顶下去，是「页面偏移」最直观的一处 */
-.nest-srch input{font-size:13px!important}
-.nest-srch input{font-size:calc(13px * var(--fs,1))!important}
-.nest-go{font-size:13px!important}
-.nest-go{font-size:calc(13px * var(--fs,1))!important}
-.nest-quick button{font-size:13px!important}
-.nest-quick button{font-size:calc(13px * var(--fs,1))!important}
 
 /* 窄屏那一档同步锁死，否则会被上面的 18px 顶掉 */
 @media (max-width:374px){
@@ -523,12 +496,6 @@ body{font-size:16px!important;line-height:1.4}
   .tab-tx{font-size:calc(17px * var(--fs,1))!important}
   .search-go{font-size:13px!important}
   .search-go{font-size:calc(13px * var(--fs,1))!important}
-  .nest-srch input{font-size:12.5px!important}
-  .nest-srch input{font-size:calc(12.5px * var(--fs,1))!important}
-  .nest-go{font-size:12.5px!important}
-  .nest-go{font-size:calc(12.5px * var(--fs,1))!important}
-  .nest-quick button{font-size:12.5px!important}
-  .nest-quick button{font-size:calc(12.5px * var(--fs,1))!important}
 }
 
 /* =========================================================================
@@ -1523,81 +1490,6 @@ function bindNestTop(){
   }
 }
 
-/* ---------------- 嵌入页几何对齐（含手机浏览器放大字号 / 缩放的情形） ----------------
-   第三方页在嵌入框里渲染，宽窗下两侧有留白；nova 这类手机浏览器把网页字号放大、
-   或把缩放调成非 100% 时，容器与嵌入框的实际尺寸也会跟着变，写死的像素就会偏。
-   更要紧的是：第三方页里按 rem 定尺寸的按钮、顶部条、底部播放条会随「浏览器默认字号」
-   等比变大（实测默认 16px→22px 时，它那排按钮从 36px 宽变成 49.5px 宽、位置整体外移），
-   固定 64~103px 的遮挡带就会脱靶。
-   这里用一个隐藏的同源空白框读出浏览器默认字号，换算成放大倍数，再按比例调整：
-   「下载」遮挡带、底部让位量、以及裁掉第三方自带顶栏所需的位移量，都跟着这个倍数走。
-   基准为距嵌入页右缘 60px 起、宽 37px、底部让开 77px、顶部裁 100px；
-   测量异常时保留 CSS 里的兜底值，不做调整 */
-var NEST_DL = { right:60, width:37, bottom:77, crop:100, headerTop:92, baseW:767 };
-/* 浏览器默认字号 / 16 的倍数：同源空白框里不套用本页锁定的字号，读到的是浏览器默认值 */
-function envFontScale(){
-  try{
-    var f = $('fsProbe');
-    if(!f){
-      f = document.createElement('iframe');
-      f.id = 'fsProbe'; f.tabIndex = -1; f.setAttribute('aria-hidden', 'true');
-      f.style.cssText = 'position:absolute;left:-9999px;top:0;width:320px;height:80px;border:0;visibility:hidden';
-      f.src = 'about:blank';
-      (document.body || document.documentElement).appendChild(f);
-    }
-    var d = f.contentDocument;
-    if(!d || !d.documentElement) return 1;
-    var v = parseFloat(getComputedStyle(d.documentElement).fontSize);
-    if(!(v > 0)) return 1;
-    var k = v / 16;
-    return (k > 0.8 && k < 2.5) ? k : 1;      // 取值异常时按 1 处理：宁可不调也不调错
-  }catch(e){ return 1; }
-}
-function fitNestLayout(){
-  var body = document.querySelector('.nest-body');
-  var f = $('nestFrame');
-  var bar = document.querySelector('.nest-hide-dl');
-  if(!body || !f || !bar) return;
-  var br, fr;
-  try{ br = body.getBoundingClientRect(); fr = f.getBoundingClientRect(); }catch(e){ return; }
-  if(!(br.width > 0) || !(fr.width > 0)) return;
-  var layoutW = Math.min(br.width, NEST_DL.baseW);        // 嵌入框的布局宽度（上限 767px）
-  var k = layoutW > 0 ? (fr.width / layoutW) : 1;         // 实际渲染 / 布局 比例，正常为 1
-  if(!(k > 0.5 && k < 2)) k = 1;                          // 取值异常时退回 1：宁可不调也不调错
-  var k2 = envFontScale();                                // 浏览器默认字号带来的放大倍数
-  var s  = k * k2;
-  var gapR = br.right - fr.right;                         // 容器右缘 → 嵌入页右缘（宽窗留白）
-  var gapB = br.bottom - fr.bottom;                       // 容器下缘 → 嵌入页下缘（正常为 0）
-  /* 顶部位移取「内容起始留白」与「第三方自带顶栏高度」的较大者：
-     默认字号时顶栏 92px 小于 100px 留白，位移仍是 100px、与原来完全一致；
-     字号放大后顶栏变高，位移同步加大，否则它会从工具条下沿露出半截 */
-  var crop = Math.max(NEST_DL.crop, NEST_DL.headerTop * k2) * k;
-  f.style.top = (-crop).toFixed(2) + 'px';
-  f.style.height = 'calc(100% + ' + crop.toFixed(2) + 'px)';
-  bar.style.right  = (gapR + NEST_DL.right * s).toFixed(2) + 'px';
-  bar.style.width  = (NEST_DL.width * s).toFixed(2) + 'px';
-  bar.style.top    = '0px';
-  bar.style.bottom = (gapB + NEST_DL.bottom * s).toFixed(2) + 'px';
-}
-function scheduleFitNest(){
-  try{ requestAnimationFrame(fitNestLayout); }catch(e){ fitNestLayout(); }
-  setTimeout(fitNestLayout, 60);      // 嵌入页首帧之后
-  setTimeout(fitNestLayout, 320);     // 第三方页首屏样式到位之后
-  setTimeout(fitNestLayout, 900);     // 少数浏览器事后才注入大字 / 缩放样式，再兜一次
-}
-function bindNestFit(){
-  var f = $('nestFrame');
-  if(f && f.addEventListener) f.addEventListener('load', scheduleFitNest);
-  window.addEventListener('resize', fitNestLayout);
-  window.addEventListener('orientationchange', function(){ setTimeout(fitNestLayout, 120); });
-  var vv = window.visualViewport;
-  if(vv && vv.addEventListener){
-    vv.addEventListener('resize', fitNestLayout);       // 地址栏收放 / 键盘弹出也重算
-    vv.addEventListener('scroll', fitNestLayout);
-  }
-  scheduleFitNest();
-}
-
 /* 进度条与时间复位到开始阶段（播放交给外部搜索页 / 电台直播流时用） */
 function resetSeek(){
   if(preTimer){ clearTimeout(preTimer); preTimer = null; }
@@ -2555,7 +2447,6 @@ function bindMobile(){
   };
   $('nestBack').onclick = function(){ closeNest(); };
   bindNestTop();                        // 嵌入页顶部：搜索框 + 最新 / 人气 / 精选 / 收藏 四入口
-  bindNestFit();                        // 嵌入页与「下载」遮挡条：按实时测量对齐（放大字号 / 缩放通用）
 
   /* 悬浮模式钮：与底部隐藏的模式按钮状态保持一致 */
   var modeDock = $('modeDock');
@@ -2641,7 +2532,6 @@ function syncModeDock(){
   openNest = function(u){
     _openNest(u);
     syncTabs();
-    scheduleFitNest();          // 每次打开嵌入页都按当时尺寸重排遮挡条
   };
 })();
 
@@ -2686,7 +2576,6 @@ function syncModeDock(){
     '.song .t1':[18,18], '.song .t2':[14,14],
     '.m-filter input':[16,16], '.m-count':[13,13], '.search-clr':[16,16], '.search-go':[15,13],
     '.playing-tag':[12.5,12.5], '.fav-del':[16,16],
-    '.nest-srch input':[13,12.5], '.nest-go':[13,12.5], '.nest-quick button':[13,12.5],
     '.now .txt b':[13,13], '.now .txt span':[11.5,11.5], '.times':[11,11],
     '.fab':[14,14], '.toast':[13,13], '#songs .empty':[14,14],
     '.bar-cover':[15,15], '.lyric-head b':[16,16], '.lyric-head button':[18,18]
