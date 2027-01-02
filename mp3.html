@@ -319,23 +319,69 @@ body.lyric-on .lyric-page{display:flex}
 }
 
 /* ---------- 嵌套搜索（布谷） ---------- */
+/* 内嵌第三方搜索页：顶部改由本页自带的工具条承担（返回 + 搜索框 + 站内四入口），
+   返回钮不再悬浮压在第三方页顶部内容上；第三方页自带的顶部（橘黄公告条 + 它自己的
+   搜索栏）用位移裁掉，不重复也不遮挡。 */
 .nest{position:fixed;inset:0;z-index:45;display:none;background:#020617;overflow:hidden;
-  max-width:var(--app-max);margin:0 auto}
+  max-width:var(--app-max);margin:0 auto;flex-direction:column}
 body.nesting{overflow:hidden}
 body.nesting .app,body.nesting .dock{display:none}
-body.nesting .nest{display:block}
+body.nesting .nest{display:flex}
 /* 电台页 / 收藏页里清一色都是电台时：底部上方的「顺序 / 随机 / 单曲」三钮与「词」钮
    对 24 小时直播流没有实际作用，整条隐藏；离开后自动恢复 */
 body.radio-page .dock{display:none}
-.nest iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#020617}
-.nest .cut{display:none}
-.nest-back{
-  position:absolute;left:12px;top:calc(10px + env(safe-area-inset-top));z-index:3;
-  width:38px;height:38px;border-radius:50%;display:grid;place-items:center;
-  color:#fff;background:rgba(10,12,20,.6);backdrop-filter:blur(8px);
-  box-shadow:0 2px 10px rgba(0,0,0,.4);
+
+/* 顶部工具条：返回 + 搜索框 */
+.nest-bar{
+  flex:0 0 auto;display:flex;align-items:center;gap:8px;
+  padding:calc(8px + env(safe-area-inset-top)) 12px 8px;
+  background:#0b1020;border-bottom:1px solid rgba(255,255,255,.06);
 }
-.nest-back svg{width:22px;height:22px}
+.nest-back{
+  flex:0 0 auto;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;
+  color:#fff;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);
+}
+.nest-back svg{width:20px;height:20px}
+.nest-srch{
+  flex:1 1 auto;display:flex;align-items:center;min-width:0;height:34px;overflow:hidden;
+  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:17px;
+}
+.nest-srch input{
+  flex:1 1 auto;min-width:0;height:100%;padding-left:13px;background:transparent;border:0;outline:none;
+  color:#fff;font-size:calc(13px * var(--fs,1));-webkit-appearance:none;
+}
+.nest-srch input::placeholder{color:rgba(255,255,255,.45)}
+.nest-srch input::-webkit-search-cancel-button{display:none}
+.nest-go{
+  flex:0 0 auto;height:100%;padding:0 15px;border:0;color:#fff;
+  font-size:calc(13px * var(--fs,1));background:linear-gradient(135deg,#ff2f6d,#ff5f8c);
+}
+
+/* 站内四入口：最新 / 人气 / 精选 / 收藏（对应第三方站内路径，点了在嵌入页里打开） */
+.nest-quick{
+  flex:0 0 auto;display:flex;gap:8px;padding:8px 12px;overflow-x:auto;
+  background:#0b1020;border-bottom:1px solid rgba(255,255,255,.06);
+  -webkit-overflow-scrolling:touch;
+}
+.nest-quick::-webkit-scrollbar{display:none}
+.nest-quick button{
+  flex:0 0 auto;height:30px;padding:0 15px;border-radius:15px;
+  font-size:calc(13px * var(--fs,1));color:rgba(255,255,255,.82);
+  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);
+}
+.nest-quick button.on{
+  color:#fff;background:linear-gradient(135deg,#ff2f6d,#ff5f8c);border-color:transparent;
+}
+
+/* 内容区：第三方页整体上移 100px，正好把它自己的顶部（公告条 + 移动头部）裁到屏幕外，
+   其内容区自带 margin-top:100px，裁掉后内容恰好从工具条下沿开始；
+   宽度锁在 767px 内，使其始终走移动版布局，不出现宽屏专属的侧边悬浮下载按钮 */
+.nest-body{position:relative;flex:1 1 auto;overflow:hidden;background:#020617}
+.nest-body>iframe{
+  position:absolute;top:-100px;left:0;right:0;margin:0 auto;
+  width:100%;max-width:767px;height:calc(100% + 100px);
+  border:0;background:#020617;
+}
 
 /* ---------- toast ---------- */
 .toast{
@@ -569,11 +615,25 @@ body{font-size:16px!important;line-height:1.4}
 
 <!-- 嵌套布谷搜索页 -->
 <div class="nest" id="nest">
-  <button class="nest-back" id="nestBack" aria-label="返回">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-  </button>
-  <iframe id="nestFrame" src="about:blank" allow="autoplay; fullscreen"
-          referrerpolicy="no-referrer-when-downgrade" title="搜索结果"></iframe>
+  <div class="nest-bar">
+    <button class="nest-back" id="nestBack" aria-label="返回">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <div class="nest-srch">
+      <input id="nestQ" type="search" placeholder="搜歌 / 歌手 / 频率" enterkeyhint="search" autocomplete="off">
+      <button class="nest-go" id="nestGo" aria-label="搜索">搜索</button>
+    </div>
+  </div>
+  <nav class="nest-quick" id="nestQuick" aria-label="站内入口">
+    <button data-u="/" type="button">最新</button>
+    <button data-u="/hot" type="button">人气</button>
+    <button data-u="/random" type="button">精选</button>
+    <button data-u="/collect" type="button">收藏</button>
+  </nav>
+  <div class="nest-body">
+    <iframe id="nestFrame" src="about:blank" allow="autoplay; fullscreen"
+            referrerpolicy="no-referrer-when-downgrade" title="搜索结果"></iframe>
+  </div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -1362,7 +1422,61 @@ function nestSearch(q){
   q = String(q == null ? '' : q).replace(/\s+/g, ' ').trim();
   if(!q) return;
   if(searchTimer){ clearTimeout(searchTimer); searchTimer = null; }
+  var nq = $('nestQ');
+  if(nq) nq.value = q;                 // 嵌入页顶部搜索框同步显示当前词
+  clearQuickActive();                  // 搜索结果页不属于「最新 / 人气 / 精选 / 收藏」
   openNest(NEST_SEARCH + enc(q));
+}
+
+/* ---------------- 嵌入页顶部工具条 ---------------- */
+/* 第三方页自带的顶部（橘黄公告条 + 它自己的搜索栏）已被位移裁掉，
+   这一层的搜索框与「最新 / 人气 / 精选 / 收藏」四个入口由本页承担：
+   点入口即在嵌入页里打开第三方站内对应页面，点搜索即在嵌入页里打开其搜索结果页 */
+function clearQuickActive(){
+  var qs = $('nestQuick');
+  if(qs) qs.querySelectorAll('button').forEach(function(b){ b.classList.remove('on'); });
+}
+function nestNav(u, btn){
+  clearQuickActive();
+  if(btn) btn.classList.add('on');
+  openNest(BUGU + (u || '/'));
+}
+function nestGoSearch(){
+  var el = $('nestQ');
+  var q = el ? String(el.value == null ? '' : el.value).replace(/\s+/g, ' ').trim() : '';
+  if(!q){ if(el) el.focus(); return; }     // 空词不动，避免误开空白页
+  clearQuickActive();
+  openNest(NEST_SEARCH + enc(q));
+}
+function bindNestTop(){
+  var qs = $('nestQuick');
+  if(qs){
+    qs.querySelectorAll('button').forEach(function(b){
+      b.onclick = function(ev){
+        if(ev && ev.stopPropagation) ev.stopPropagation();
+        nestNav(this.getAttribute('data-u') || '/', this);
+      };
+    });
+  }
+  var qIn = $('nestQ');
+  if(qIn){
+    qIn.addEventListener('keydown', function(ev){
+      if(ev.key === 'Enter' || ev.keyCode === 13){
+        if(ev.preventDefault) ev.preventDefault();
+        this.blur();
+        nestGoSearch();
+      }
+    });
+  }
+  var go = $('nestGo');
+  if(go){
+    go.onclick = function(ev){
+      if(ev && ev.stopPropagation) ev.stopPropagation();
+      var el = $('nestQ');
+      if(el) el.blur();
+      nestGoSearch();
+    };
+  }
 }
 
 /* 进度条与时间复位到开始阶段（播放交给外部搜索页 / 电台直播流时用） */
@@ -2321,6 +2435,7 @@ function bindMobile(){
     toggleFav();
   };
   $('nestBack').onclick = function(){ closeNest(); };
+  bindNestTop();                        // 嵌入页顶部：搜索框 + 最新 / 人气 / 精选 / 收藏 四入口
 
   /* 悬浮模式钮：与底部隐藏的模式按钮状态保持一致 */
   var modeDock = $('modeDock');
